@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.exe
+*.test
+*.out
+/calculator-backend/bin/
+
+# Coverage
+coverage/
+coverage.out
+coverage.html
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Third-party agent skills (own nested git repo)
+.github/skills/
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
