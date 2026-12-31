@@ -31,7 +31,7 @@ Priorities: correctness, clarity, and maintainability; no extra features beyond 
 4. **Ask for human validation.**
 
 ### Step 2 — Backend (Go): domain and HTTP API
-1. `go mod init` in `/backend`; use only the stdlib (`net/http`, Go 1.22+ routing) to keep it simple.
+1. `go mod init` in `/calculator-backend`; use only the stdlib (`net/http`, Go 1.22+ routing) to keep it simple.
 2. Domain layer `internal/calculator`:
    - Pure functions: Add, Subtract, Multiply, Divide, Power, Sqrt, Percentage.
    - Sentinel errors: `ErrDivisionByZero`, `ErrNegativeSqrt`, `ErrInvalidInput`; handle NaN/Inf/overflow.
