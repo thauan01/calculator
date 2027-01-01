@@ -218,3 +218,39 @@ Aprovado. Como rodamos a aplicação agora?
 ```
 Nós iremos fazer sem Docker. Quero que você adicione o loader em internal/config. Não vamos rodar o app via script.
 ```
+
+### Prompt 5.3 — Mensagem amigável de inicialização
+
+```
+Vamos adicionar uma mensagem visual mais amigável ao inciarmos nossa aplicação. Use espaçamento e símbolos (como foguetinho) para deixar
+confortável ao humano que está vendo. Sempre em inglês. Deixe explícita a porta que está rodando o app.
+```
+
+### Prompt 6 — Marco: verificação completa da API (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Fechamento do Passo 2 do backend (domínio, API, recover/CORS, config e Application prontos). Antes de adicionar observabilidade,
+precisamos de uma verificação independente de que tudo funciona de verdade, e de uma revisão contra a "New Service Checklist" da skill go-expert.
+Decisões conscientes já aprovadas: /metrics, OpenTelemetry e traceId ficam fora do escopo.
+
+Task:
+1. Rode o gate completo: gofmt -l . (sem saída), go vet ./..., golangci-lint run, go test ./... -race -coverprofile=coverage.out,
+   go tool cover -func=coverage.out, govulncheck ./...
+2. Suba o servidor e execute com curl.exe uma tabela de chamadas reais (comando, status e corpo): add, subtract, multiply, divide, power,
+   sqrt, percentage; divisão por zero; sqrt de negativo; JSON inválido; campo desconhecido; operação desconhecida; GET em
+   /api/v1/calculate; rota inexistente; corpo gigante; Content-Type errado; preflight OPTIONS com Origin.
+3. Revise o próprio código contra a "New Service Checklist": o que foi atendido, o que foi adiado (e por quê) e dívida técnica.
+4. Reporte a cobertura por pacote e aponte lacunas.
+
+Behavior to preserve:
+Não adicione funcionalidades nem refatore sem necessidade; só corrija o que a verificação mostrar quebrado, e relate cada correção.
+Não reduza testes nem afrouxe linters para passar nos gates. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+Todos os gates verdes com a saída exibida; tabela de curls reais cobrindo todo o contrato (200/400/404/405/413/415 e preflight);
+checklist da skill preenchido com justificativas; cobertura total >= 85% com lacunas listadas;
+o agente pediu minha validação via ask_user.
+```

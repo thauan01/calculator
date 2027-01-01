@@ -28,7 +28,11 @@ func (a *Application) RunContext(ctx context.Context) error {
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- a.server.Serve(ln) }()
-	a.log.Info("server started", "addr", ln.Addr().String(), "port", a.cfg.Port, "version", a.cfg.ServiceVersion)
+	port := listenPort(ln.Addr(), a.cfg.Port)
+	a.log.Info("server started", "addr", ln.Addr().String(), "port", port, "version", a.cfg.ServiceVersion)
+	if a.cfg.LogConsole {
+		writeBanner(a.out, a.cfg, port)
+	}
 
 	select {
 	case err := <-serveErr:
@@ -37,6 +41,9 @@ func (a *Application) RunContext(ctx context.Context) error {
 	}
 
 	a.log.Info("server shutting down")
+	if a.cfg.LogConsole {
+		writeShutdownMessage(a.out)
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), a.cfg.ShutdownTimeout)
 	defer cancel()
 	if err := a.Shutdown(shutdownCtx); err != nil {

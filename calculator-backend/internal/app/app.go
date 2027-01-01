@@ -3,6 +3,7 @@ package app
 
 import (
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -17,12 +18,22 @@ import (
 type Application struct {
 	cfg      config.Config
 	log      *slog.Logger
+	out      io.Writer
 	server   *http.Server
 	listener net.Listener
 }
 
 // Option customizes New.
 type Option func(*Application)
+
+// WithOutput sets where the human-friendly console messages go (stdout by default).
+func WithOutput(w io.Writer) Option {
+	return func(a *Application) {
+		if w != nil {
+			a.out = w
+		}
+	}
+}
 
 // WithListener serves on l instead of opening cfg.Addr(); used to bind ephemeral ports in tests.
 func WithListener(l net.Listener) Option {
@@ -49,7 +60,7 @@ func NewApplication() (*Application, error) {
 
 // New builds the application dependencies in order: logger, router, server.
 func New(cfg config.Config, opts ...Option) *Application {
-	a := &Application{cfg: cfg, log: newLogger(cfg)}
+	a := &Application{cfg: cfg, log: newLogger(cfg), out: os.Stdout}
 	for _, opt := range opts {
 		opt(a)
 	}
