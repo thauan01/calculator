@@ -289,3 +289,40 @@ Definition of done:
 "toda entrada estruturada tem espelho no console"; os formatos de linha batem com a tabela do instructions.md (Passo 3);
 o agente pediu minha validação via ask_user.
 ```
+
+## Frontend
+
+### Prompt 0 — Preparação e contexto (`/frontend-developer`)
+
+Iniciado o roteiro de prompts do frontend, com leitura do contexto, inventário do scaffold e planejamento da estrutura.
+
+### Prompt 1 — Tooling de testes e scripts (`/frontend-developer`)
+
+```text
+/frontend-developer
+
+Context:
+Passo 4 do frontend. O Prompt 0 confirmou o estado inicial e o frontend continua sendo apenas o scaffold.
+O objetivo deste passo e preparar React Testing Library, Vitest e um gate de qualidade reproduzivel,
+sem implementar ainda a calculadora.
+
+Task:
+1. Instale como dependencias de desenvolvimento:
+   vitest, jsdom, @testing-library/react, @testing-library/jest-dom e @testing-library/user-event.
+   Use @vitest/coverage-v8 se for necessario para o relatorio de cobertura.
+2. Configure Vitest no Vite (test environment jsdom, setupFiles e cobertura).
+3. Adicione scripts package.json: test, test:coverage e talvez check.
+4. Crie setup de testes com jest-dom.
+5. Crie um teste inicial minimo que prove que Vitest + React Testing Library renderizam um componente.
+6. Atualize PROMPTS.md com este prompt.
+
+Behavior to preserve:
+Nao implemente componentes da calculadora. Preserve npm run dev, npm run build e npm run lint.
+Nao use mocks globais desnecessarios nem cobertura com threshold ainda.
+Mantenha lockfile consistente.
+
+Definition of done:
+npm run lint passa; npm run build passa; npm test -- --run passa;
+npm run test:coverage gera cobertura do projeto; pacote instalado sem vulnerabilidade de manifesto nova
+que seja enderecavel neste escopo; o agente pediu minha aprovacao via ask_user.
+```
