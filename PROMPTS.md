@@ -174,3 +174,47 @@ Definition of done:
 `gofmt -l .`, `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde; todos os cenários de teste listados cobertos;
 preflight não cai em 405; o agente pediu minha validação via ask_user.
 ```
+
+### Prompt 5 — Configuração, `Application` e graceful shutdown (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 2.4 do backend. Domínio, API HTTP, recover e CORS já existem. Falta o bootstrap exigido pela skill go-expert:
+Application struct com NewApplication()/Run()/Shutdown(), main() com menos de 20 linhas e graceful shutdown com timeout configurável.
+Somente stdlib. A configuração vem de variáveis de ambiente.
+
+Task:
+1. internal/config: struct Config carregada do ambiente com defaults e validação (erros com %w):
+   PORT (8080), CORS_ALLOWED_ORIGINS, LOG_LEVEL (info), LOG_CONSOLE (true), SHUTDOWN_TIMEOUT (ex.: 10s), SERVICE_VERSION (dev),
+   e timeouts do http.Server (ReadHeaderTimeout, ReadTimeout, WriteTimeout, IdleTimeout; gosec exige ReadHeaderTimeout).
+   Testes: defaults, valores válidos, valores inválidos (PORT="abc", LOG_LEVEL="x").
+2. Application (em cmd/server ou internal/app; justifique): NewApplication() monta as dependências em ordem; Run() sobe o servidor e bloqueia até
+   SIGINT/SIGTERM (signal.NotifyContext) ou erro; Shutdown(ctx) encerra com timeout configurável (defer cancel).
+3. main() com MENOS de 20 linhas, chamando NewApplication/Run e saindo com os.Exit(1) em erro; nenhum os.Exit fora do main.
+4. Erros de inicialização embrulhados com contexto (%w) e propagados até o main.
+5. Teste de Run/Shutdown: listener injetável em porta efêmera, request em /healthz, cancelar o contexto e verificar que Run retorna sem erro dentro do timeout.
+6. Verificação manual: `go run ./cmd/server`, `curl.exe -i http://localhost:8080/healthz` e Ctrl+C.
+
+Behavior to preserve:
+Os testes e o contrato dos prompts anteriores continuam verdes. A porta padrão continua 8080. Nada de os.Exit/panic fora do main,
+nada de //nolint para complexidade, sem dependências externas. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .`, `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde; `main()` com < 20 linhas;
+Ctrl+C encerra com shutdown limpo (mostrar a saída); o servidor usa ReadHeaderTimeout; o agente pediu minha validação via ask_user.
+```
+
+### Prompt 5.1 — Feedback de validação: `.env` funcional
+
+```
+Aprovado. Como rodamos a aplicação agora?
+(...) Leia o meu arquivo .env e ajuste para que ele sirva quando a gente rodar o app
+```
+
+### Prompt 5.2 — Feedback de validação: loader de `.env` em internal/config
+
+```
+Nós iremos fazer sem Docker. Quero que você adicione o loader em internal/config. Não vamos rodar o app via script.
+```
