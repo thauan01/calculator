@@ -104,3 +104,45 @@ Aprovado (sqrt ignora b). Antes de seguirmos, crie um README.md sobre a nossa ap
 os passos para rodar nosso app (tanto back quanto front) e já adicione essas decisões como 'contrato' do nosso backend.
 TUDO EM INGLES NO README.
 ```
+
+### Prompt 3 — API HTTP: contrato, handler e validação (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 2.2 do backend: camada HTTP em calculator-backend/internal/http, somente stdlib (net/http, roteamento do Go 1.22+).
+O domínio (internal/calculator, com Service e erros sentinela) já está validado. Middlewares de log/CORS/recover virão nos próximos prompts.
+
+Task:
+TESTES PRIMEIRO com httptest (table-driven), depois a implementação do contrato:
+- POST /api/v1/calculate com {"operation":"add","a":1,"b":2} => 200 {"result":3}.
+- Erros sempre em JSON {"error":"mensagem"}; Content-Type: application/json em TODAS as respostas.
+- 400: JSON malformado, campos desconhecidos (DisallowUnknownFields), campo obrigatório ausente (diferenciar "a":0 de "a" ausente via ponteiros),
+  operação desconhecida e erros de domínio (divisão por zero, raiz negativa, entrada inválida).
+- 405 (com header Allow) e 404 também em JSON; 413 acima do limite (http.MaxBytesReader, me diga o valor escolhido, ex.: 1 MB);
+  415 se Content-Type não for application/json; rejeitar corpo com mais de um JSON.
+- Mapear erro de domínio -> status HTTP em UM único lugar (errors.Is), sem vazar erros internos; inesperado => 500 genérico.
+- GET /healthz => 200 {"status":"healthy"} e GET /readyz => 200 {"status":"ready"}.
+Design: handler depende de uma interface pequena (Calculator, 1 método) definida no pacote http (DIP/ISP); construtor NewServer/NewRouter
+com functional options; writeJSON/writeError e DTOs em arquivos separados do domínio; roteador composável com tipo
+Middleware func(http.Handler) http.Handler e função Chain. Teste com um fake da interface e com o Service real em um teste de integração leve.
+
+Behavior to preserve:
+O domínio não pode ser alterado nem passar a importar net/http. Não crie ainda middlewares de log, CORS ou recover.
+Somente stdlib; arquivos < 300 linhas, funções < 50 linhas; comentários só onde necessário. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .`, `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde; cada status do contrato
+(200/400/404/405/413/415/500) tem ao menos um teste; `{"a":0}` é aceito e `{}` é rejeitado; 404/405 saem em JSON;
+o agente pediu minha validação via ask_user.
+```
+
+### Prompt 3.1 — Feedback de validação: módulo sem domínio github e pastas de testes
+
+```
+Aprovado (1 MiB). Ajustes antes de seguir:
+1. Não devemos importar "github.com/thauan01/calculator/calculator-backend/internal/calculator". O que esse import faz? Precisamos
+   ajustar, o domínio github não pode fazer parte do código.
+2. Crie uma pasta dentro de calculator e outra dentro de http para abrigar os 'tests'. Ajuste as importações necessárias.
+```

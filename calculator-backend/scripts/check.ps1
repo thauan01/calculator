@@ -28,8 +28,9 @@ function Invoke-Lint {
 }
 
 function Invoke-Test {
-    # Quoted: Windows PowerShell 5.1 splits unquoted -flag=name.ext arguments at the dot
-    Invoke-Step 'go test -race -coverprofile=coverage.out ./...' { go test -race '-coverprofile=coverage.out' ./... }
+    # Quoted: Windows PowerShell 5.1 splits unquoted -flag=name.ext arguments at the dot.
+    # -coverpkg attributes coverage to internal/ even though tests live in separate tests/ packages.
+    Invoke-Step 'go test -race -coverprofile=coverage.out -coverpkg=./internal/... ./...' { go test -race '-coverprofile=coverage.out' '-coverpkg=./internal/...' ./... }
     if (Test-Path coverage.out) {
         Invoke-Step 'go tool cover -func=coverage.out' { go tool cover '-func=coverage.out' }
     }

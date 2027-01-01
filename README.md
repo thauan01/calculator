@@ -41,8 +41,9 @@ go run ./cmd/server
 ```powershell
 cd calculator-backend
 
-go test ./... -cover            # unit tests + coverage
-go test ./... -race -cover      # same, with the race detector (needs CGO + a C compiler)
+go test ./...                                   # unit tests
+go test ./... '-coverpkg=./internal/...' -cover # tests + coverage (tests live in internal/*/tests/, so -coverpkg is needed)
+go test ./... -race                             # with the race detector (needs CGO + a C compiler)
 
 .\scripts\check.ps1             # full gate: gofmt, go vet, golangci-lint, tests (-race), govulncheck
 .\scripts\check.ps1 -Target lint    # or: test | build | check
@@ -70,7 +71,7 @@ or a `VITE_API_URL` variable. Neither is wired up yet.
 
 ### 1. Domain contract (implemented)
 
-Package `github.com/thauan01/calculator/calculator-backend/internal/calculator`. It depends on the
+Package `calculator-backend/internal/calculator`. It depends on the
 standard library only and knows nothing about HTTP.
 
 #### Operations
@@ -121,11 +122,14 @@ Additional guarantees:
 - `-0` results are normalized to `+0`.
 - On error the returned value is always `0`.
 
-### 2. HTTP contract (planned – not implemented yet)
+### 2. HTTP contract
 
-Standard library only (`net/http`, Go 1.22+ routing).
+Implemented in `internal/http` (Go package `httpapi`), standard library only (`net/http`, Go 1.22+ routing).
+Tests live in `internal/http/tests/` and `internal/calculator/tests/` (black-box, public API only).
+The router is **not wired into `cmd/server` yet**. Every response, including errors, 404 and 405, is JSON
+with `Content-Type: application/json`.
 
-`POST /api/v1/calculate`
+#### `POST /api/v1/calculate`
 
 ```json
 // request
@@ -134,16 +138,40 @@ Standard library only (`net/http`, Go 1.22+ routing).
 // success – 200
 { "result": 3 }
 
-// error – 400 (invalid input or domain error)
+// error – 4xx/5xx
 { "error": "division by zero" }
 ```
 
-- `a` is required; `b` is required for binary operations and optional for `sqrt` (ignored if sent).
-- The request body is strictly validated: required fields, unknown fields rejected, size limit, valid JSON.
-- Domain errors (`ErrDivisionByZero`, `ErrNegativeSqrt`, `ErrInvalidInput`, `ErrOverflow`,
-  `ErrUnknownOperation`) map to `400` with their message in `error`.
-- Unsupported methods return `405`; unknown routes return `404`.
-- `GET /healthz` – liveness probe.
-- Planned configuration via environment variables: server port, CORS, `LOG_LEVEL`, `LOG_CONSOLE`.
-- Every JSON response is logged (structured JSON plus an equivalent console line) with a per-request ID
+- `operation` and `a` are required. `b` is required for binary operations and optional for `sqrt`
+  (ignored if sent). A missing field is told apart from an explicit `0`: `{"operation":"sqrt","a":0}` is valid.
+- Error messages are stable and client-safe: domain errors return the sentinel message
+  (e.g. `division by zero`), never the wrapped internal text.
+
+| Status | When | Example `error` |
+|--------|------|-----------------|
+| `200` | success | – |
+| `400` | malformed JSON, empty body, non-object body, unknown field, wrong field type or out-of-range number, more than one JSON document, missing `operation` or `a` | `malformed json body`, `field a is required` |
+| `400` | domain errors: `ErrDivisionByZero`, `ErrNegativeSqrt`, `ErrInvalidInput` (includes missing `b` on a binary operation), `ErrOverflow`, `ErrUnknownOperation` | `division by zero`, `unknown operation` |
+| `404` | unknown route (including a trailing slash) | `not found` |
+| `405` | wrong method, with an `Allow` header | `method not allowed` |
+| `413` | body above the limit (default **1 MiB**, configurable with `WithMaxBodyBytes`) | `request body too large` |
+| `415` | `Content-Type` is not `application/json` (charset parameters are accepted) | `content type must be application/json` |
+| `500` | unexpected error; always the generic message | `internal server error` |
+
+#### Health probes
+
+- `GET /healthz` → `200 {"status":"healthy"}`
+- `GET /readyz` → `200 {"status":"ready"}`
+
+#### Composition
+
+`NewRouter(calc, opts...)` takes a one-method `Calculator` interface (satisfied by `*calculator.Service`) and
+options `WithMaxBodyBytes(n)` and `WithMiddleware(...)`. `Middleware` is `func(http.Handler) http.Handler` and
+`Chain(h, mws...)` applies the first one as the outermost.
+
+#### Planned
+
+- Middlewares: panic recovery, CORS (env-configurable), request logging.
+- Configuration via environment variables: server port, CORS, `LOG_LEVEL`, `LOG_CONSOLE`.
+- Every JSON response logged (structured JSON plus an equivalent console line) with a per-request ID
   (`X-Request-ID`).
