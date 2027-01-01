@@ -141,7 +141,7 @@ Implementacao minima:
 - Cliente com fetch nativo (sem axios); POST /api/v1/calculate.
 - Timeout ou AbortController para evitar requisicoes pendentes indefinidamente.
 - Parse seguro da resposta, verificando status e formato esperado.
-- Testes do cliente com mocked fetch, sem dependencias externas para HTTP.
+- Testes do cliente com mocked fetch, sem dependencias externas para HTTP, ao lado do codigo (*.test.ts).
 - Arquivos de responsabilidade unica em src/api/ e src/types/.
 - Configure o proxy em vite.config.ts: /api -> http://localhost:8080.
 - Opcionalmente crie .env.example com VITE_API_URL=/api.
@@ -164,14 +164,15 @@ A URL usa /api localmente e permite VITE_API_URL?
 
 ---
 
-## Prompt 3 - Maquina de estado da calculadora
+## Prompt 3.1 - Reducer puro da calculadora
 
 ```
 /frontend-developer
 
 Context:
-Passo 4.2 do frontend. O API client tipado esta aprovado. Crie a logica de estado em um hook useCalculator
-ou em um reducer em src/hooks/, sem importar componentes ou CSS.
+Passo 4.2 do frontend. O API client tipado esta aprovado. Crie apenas o reducer puro (sem React, sem fetch,
+sem componentes e sem CSS) em src/hooks/calculatorReducer.ts, com tipos em src/types/. O hook que conecta
+o reducer ao API client sera o Prompt 3.2.
 
 Task:
 Modele um reducer/state machine com states:
@@ -192,39 +193,86 @@ Comportamento exigido:
 - Operacoes +, -, *, / (apresentadas visualmente como +, −, ×, ÷).
 - Operacoes opcionais power, sqrt e percentage.
 - C limpa tudo; backspace remove o ultimo caractere; ± troca o sinal.
-- Unary sqrt/% enviam imediatamente ao backend.
-- = chama o backend para binary operation.
+- Unary sqrt/% marcam o estado como pronto para envio imediato ao backend.
+- = marca o estado como pronto para envio ao backend em operacoes binarias.
 - Operacoes encadeadas usam o resultado anterior como primeiro operando.
-- Divisao por zero volta como erro da API, nao deve ser calculada no frontend.
+- Regra de negocio no backend: divisao por zero, sqrt de negativo e qualquer outra regra de dominio
+  sao decididas apenas pelo backend; o reducer apenas guarda a mensagem de erro recebida.
 - A display value nao aceita NaN/Infinity.
-- Entrada local valida numero vazio, ponto isolado, expoente excessivo e -0.
+- Validacao local apenas de formato de entrada: numero vazio, ponto isolado, expoente excessivo e -0.
 
-Teste tabela-driven:
-- 7 × 6 = -> 42 apos mocked calculate.
-- 1 ÷ 0 -> mensagem do backend.
-- sqrt(-1) pode ser rejeitado localmente ou enviado ao backend; escolha uma regra coerente e documente-a.
-- 50 % 200 no formato da UI: defina como 50% de 200 e envie {operation:"percentage",a:50,b:200}.
+Teste tabela-driven (reducer puro, sem mocks de rede):
+- 7 × 6 = -> estado pronto para enviar {operation:"multiply",a:7,b:6}; calculate-success com 42 atualiza result e expression.
+- calculate-error com "division by zero" -> estado de erro com a mensagem do backend.
+- sqrt(-1) e sempre enviado ao backend; o frontend nao o rejeita localmente.
+- 50 % 200 no formato da UI: 50% de 200, envia {operation:"percentage",a:50,b:200}.
 - backspace, clear, toggle sign, decimal repetido, chained 7 + 2 × 3.
-- loading impede submit duplicado.
-- sucesso substitui result e expression.
+- actions de digito/operacao/evaluate sao ignoradas durante loading.
 - recover de erro permite nova entrada.
 
 Behavior to preserve:
-Use useReducer ou reducer puro e funcoes puras; nao duplique logica em componentes.
-O hook depende da interface do API client via injecao ou parametro, nao de fetch direto.
+Reducer e funcoes puras, sem efeitos colaterais; nao duplique logica em componentes.
 Nao faca calculo aritmetico no frontend, exceto parsing, formatacao e transicao da maquina.
+Testes ficam ao lado do codigo (calculatorReducer.test.ts), nao em pasta separada.
 Atualize PROMPTS.md com este prompt.
 
 Definition of done:
 npm run lint, npm run build e npm run test:coverage verdes;
-cobertura do hook/reducer >= 85%;
+cobertura do reducer >= 85%;
 todos os fluxos principais e estados de loading/error cobertos;
-a definicao de porcentagem e a regra de sqrt negativo estao explicadas no codigo ou README;
+a definicao de porcentagem e a regra "decisoes de negocio no backend" (incl. sqrt negativo) estao
+explicadas no codigo ou README;
 o agente pediu minha aprovacao via ask_user.
 ```
 
-**Checklist do avaliador:** 7 × 6 e 1 ÷ 0 passam? Nao existe calculo duplicando a API?
-A maquina impede submissao dupla e suporta operacao encadeada?
+**Checklist do avaliador:** o reducer e puro? Nao existe calculo ou regra de dominio duplicando a API?
+A maquina ignora entradas durante loading e suporta operacao encadeada?
+
+---
+
+## Prompt 3.2 - Hook useCalculator integrado ao API client
+
+```
+/frontend-developer
+
+Context:
+Passo 4.3 do frontend. O reducer puro (Prompt 3.1) e o API client tipado (Prompt 2) estao aprovados.
+Crie o hook useCalculator em src/hooks/useCalculator.ts, sem importar componentes ou CSS.
+
+Task:
+1. Use useReducer com o reducer do Prompt 3.1.
+2. Receba o API client por injecao (parametro com default para o cliente real); nao use fetch direto.
+3. Quando o estado indicar envio, despache calculate-request, chame o cliente e despache
+   calculate-success ou calculate-error.
+4. Exponha estado e acoes (digit, decimal, toggleSign, backspace, clear, selectOperation, evaluate,
+   unaryOperation) para os componentes.
+5. Cancele a requisicao pendente no unmount (AbortController) e nao atualize estado apos unmount.
+6. Garanta que loading nunca fique preso em timeout, abort ou erro de rede.
+
+Teste (renderHook + API client mockado):
+- 7 × 6 = -> 42 apos mocked calculate, com o request correto.
+- 1 ÷ 0 -> mensagem de erro retornada pelo backend.
+- sqrt(-1) e enviado ao backend e o erro dele e exibido.
+- 50 % 200 envia {operation:"percentage",a:50,b:200}.
+- duplo clique em = durante loading gera apenas uma chamada.
+- sucesso substitui result e expression.
+- erro de rede/timeout sai de loading e permite nova entrada.
+- unmount durante a requisicao nao gera atualizacao de estado.
+
+Behavior to preserve:
+Nenhum calculo aritmetico nem regra de dominio no frontend; o backend e a fonte do resultado e dos erros.
+Nao altere o reducer alem do necessario para integracao.
+Testes ficam ao lado do codigo (useCalculator.test.ts).
+Atualize PROMPTS.md com este prompt.
+
+Definition of done:
+npm run lint, npm run build e npm run test:coverage verdes;
+cobertura do hook >= 85%;
+fluxos de sucesso, erro do backend, erro de rede, timeout, duplo submit e unmount cobertos;
+o agente pediu minha aprovacao via ask_user.
+```
+
+**Checklist do avaliador:** 7 × 6 e 1 ÷ 0 passam? Loading nunca fica preso? Duplo submit gera uma unica chamada?
 
 ---
 
@@ -280,6 +328,9 @@ Behavior to preserve:
 Nao coloque regras da maquina dentro dos componentes.
 Preserve a separacao API/hook/componentes.
 Nao introduza UI framework pesado ou assets externos.
+Estilo: CSS Modules (*.module.css, um por componente) com variaveis CSS (custom properties) para o tema
+light/dark em um arquivo global de tokens; sem Tailwind, styled-components ou libs de componentes.
+Testes ficam ao lado dos componentes (*.test.tsx).
 Atualize PROMPTS.md com este prompt.
 
 Definition of done:
@@ -390,7 +441,8 @@ Documente:
 4. Configuracao VITE_API_URL e proxy Vite.
 5. Contrato usado: request e sucesso/erro de exemplo.
 6. Operacoes suportadas e a definicao de porcentagem.
-7. Estrutura src/api, src/hooks, src/types, src/components e src/tests.
+7. Estrutura src/api, src/hooks, src/types e src/components, com testes (*.test.ts/tsx) ao lado dos arquivos testados,
+   e CSS Modules por componente.
 8. Decisoes de design:
    - backend como fonte dos resultados
    - reducer/hook para estado
@@ -433,7 +485,11 @@ Task:
 2. Evite double submit, setState apos unmount, stale closures e effects sem cleanup.
 3. Confirme que nao ha calculo duplicado no frontend.
 4. Confirme que o timeout/cancelamento nao deixa estado loading preso.
-5. Execute npm run lint, npm run build, npm test -- --run e npm run test:coverage.
+5. Configure em vite.config.ts (test.coverage.thresholds) um gate de cobertura minimo de 85% para
+   lines, functions, branches e statements, de modo que npm run test:coverage FALHE (exit code != 0)
+   abaixo disso. Prove o gate: mostre uma execucao verde e explique como ele falha. Mantenha um
+   script (ex.: check) que encadeie lint, build e test:coverage.
+   Execute npm run lint, npm run build, npm test -- --run e npm run test:coverage.
 6. Gere ou reporte cobertura por arquivo; corrija lacunas relevantes sem testes artificiais.
 7. Rode auditoria manual de acessibilidade com teclado e contraste; use Lighthouse/axe somente se disponivel.
 8. Verifique o bundle gerado: sem dependencias pesadas inesperadas e sem assets nao utilizados obvios.
@@ -442,13 +498,13 @@ Task:
 
 Behavior to preserve:
 Nao adicione features fora do escopo.
-Nao afrouxe testes, lint ou threshold de coverage.
+Nao afrouxe testes nem lint. Todo threshold de coverage criado aqui nao pode ser reduzido depois.
 Nao altere o contrato da API.
 Atualize PROMPTS.md com este prompt.
 
 Definition of done:
 Todos os gates verdes e reproduziveis;
-cobertura global >= 85% ou lacunas justificadas por arquivo;
+cobertura global >= 85% imposta por threshold no vite.config.ts (test:coverage falha abaixo disso);
 flow desktop/mobile e teclado verificados;
 nenhum erro obvio de a11y/UX;
 o agente pediu minha aprovacao final via ask_user.
@@ -466,7 +522,8 @@ A cobertura nao foi inflada com testes triviais?
 | 0 | Contexto, arvore e registro inicial | 4 inicio |
 | 1 | Vitest, Testing Library, jsdom e cobertura | 4.1 |
 | 2 | API client tipado e proxy | 4.2–4.5 |
-| 3 | Hook/reducer da calculadora | 4.4 |
+| 3.1 | Reducer puro da calculadora | 4.2 |
+| 3.2 | Hook useCalculator + API client | 4.3 |
 | 4 | Interface responsiva e acessivel | 5 |
 | 5 | Integracao backend/frontend | 6 |
 | 6 | Docker do frontend | 7 (opcional) |
@@ -475,7 +532,8 @@ A cobertura nao foi inflada com testes triviais?
 
 ## Metas de cobertura e qualidade
 
-- Frontend: cobertura global >= 85% no gate final.
+- Frontend: cobertura global >= 85% no gate final, imposto por threshold (falha abaixo disso).
+- Decisoes de negocio (divisao por zero, sqrt negativo etc.) ficam sempre no backend.
 - API client: 200, 400, network error, payload invalido e timeout/cancelamento.
 - Hook/reducer: >= 85%, fluxos 7 × 6, 1 ÷ 0, clear/backspace, sign, decimal, chained operations,
   unary operations e loading.

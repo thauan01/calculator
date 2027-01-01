@@ -326,3 +326,58 @@ npm run lint passa; npm run build passa; npm test -- --run passa;
 npm run test:coverage gera cobertura do projeto; pacote instalado sem vulnerabilidade de manifesto nova
 que seja enderecavel neste escopo; o agente pediu minha aprovacao via ask_user.
 ```
+
+### Prompt 2 — Camada API tipada e testavel (`/frontend-developer`)
+
+```text
+/frontend-developer
+
+Context:
+Passo 4.1 do frontend. Vitest e Testing Library ja existem. Antes da interface, crie uma camada API tipada e testavel em calculator-frontend/src/api/. Nao chame a API diretamente dos componentes. O nosso backend está em 'calculator-backend' você pode ler o repositório.
+
+Task:
+Escreva testes primeiro para:
+1. Um request para add com POST, Content-Type application/json e body JSON correto.
+2. Resposta 200 com {"result":3} convertida para o tipo esperado.
+3. Resposta 400 com {"error":"division by zero"} convertida em um erro de dominio amigavel.
+4. Resposta HTTP nao-JSON ou erro sem payload convertido em erro generico seguro.
+5. Network failure convertido em uma mensagem clara, sem vazamento de detalhes internos.
+6. Abort/cancelamento da requisicao, se implementado no cliente.
+7. URL base: /api em desenvolvimento e VITE_API_URL quando configurado.
+
+Implementacao minima:
+- Types para Operation, CalculateRequest, CalculateSuccess, CalculateError e CalculatorError.
+- Cliente com fetch nativo (sem axios); POST /api/v1/calculate.
+- Timeout ou AbortController para evitar requisicoes pendentes indefinidamente.
+- Parse seguro da resposta, verificando status e formato esperado.
+- Testes do cliente com mocked fetch, sem dependencias externas para HTTP, ao lado do codigo (*.test.ts).
+- Arquivos de responsabilidade unica em src/api/ e src/types/.
+- Configure o proxy em vite.config.ts: /api -> http://localhost:8080.
+- Opcionalmente crie .env.example com VITE_API_URL=/api.
+
+Behavior to preserve:
+O frontend nao deve implementar calculos no cliente; o backend continua sendo a fonte do resultado.
+Erros exibidos ao usuario devem ser legiveis e nao vazar HTML, stack trace ou resposta bruta.
+Nao adicione historico persistente, autenticacao ou backend fake.
+Atualize PROMPTS.md com este prompt.
+
+Definition of done:
+npm run lint, npm run build e npm run test:coverage verdes;
+testes cobrem 200, 400, resposta invalida, network error e timeout/cancelamento;
+nenhum componente da UI implementado neste passo;
+o agente pediu minha aprovacao via ask_user.
+```
+
+### Prompt 2.1 — Feedback de validação: mensagens em inglês e erros vindos do backend
+
+```text
+Coloque todas as mensagens em inglês. Não precisamos desse tratamento "Domain Messages".
+Vamos simplesmente ler o que o backend está retornando, no caso desses erros. Leia o backend e se certifique.
+```
+
+### Prompt 2.2 — Feedback de validação: `.env` único na raiz
+
+```text
+Vamos ajustar. Teremos apenas um .env no nosso projeto, e ele será na raiz, no mesmo nível dos projetos front e back.
+Unifique dessa forma, e faça os ajustes para que o front leia o .env correto.
+```
