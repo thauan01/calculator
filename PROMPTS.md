@@ -61,3 +61,46 @@ Definition of done:
 `golangci-lint --version` e `govulncheck -version` respondem; .golangci.yml e o script de checks existem; o alvo `check` roda
 (verde, ou com a limitação do -race explicitamente documentada); .gitignore confere; o agente pediu minha validação via ask_user.
 ```
+
+### Prompt 2 — Domínio: erros e operações puras (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 2.1 do backend: camada de domínio em calculator-backend/internal/calculator, somente stdlib. O tooling do Prompt 1
+(golangci-lint, script de checks) já existe. O domínio será consumido depois pela camada HTTP e não pode conhecer HTTP.
+Operações exigidas pelo desafio: add, subtract, multiply, divide; opcionais: power, sqrt, percentage.
+
+Task:
+Escreva TESTES PRIMEIRO (table-driven, t.Run) e depois a implementação mínima para passá-los:
+- Funções puras (float64 -> (float64, error)): Add, Subtract, Multiply, Divide, Power, Sqrt, Percentage.
+- errors.go com sentinelas exportados: ErrDivisionByZero, ErrNegativeSqrt, ErrInvalidInput (e ErrOverflow se fizer sentido);
+  use errors.Is/%w; mensagens em minúsculas e sem PII.
+- Entrada ou resultado NaN/±Inf vira erro, nunca é retornado.
+- Defina Percentage (ex.: a% de b), documente em um comentário curto e me diga qual escolheu.
+- Power: trate 0^negativo, base negativa com expoente fracionário (NaN) e overflow. Divide: divisor 0 (inclusive -0) => ErrDivisionByZero.
+- Tipo `Operation` (string) com constantes e um registro/mapa de operações para resolver por nome SEM switch gigante
+  (Strategy/Open-Closed), distinguindo unárias (sqrt) de binárias.
+- Fachada pequena `Service` com um método Calculate que valide aridade (sqrt não exige b; binárias exigem a e b)
+  e devolva ErrInvalidInput/ErrUnknownOperation.
+- Um conceito por arquivo (errors.go, operations.go, service.go), funções < 50 linhas.
+Casos obrigatórios: 0.1+0.2 (tolerância), negativos, zero, MaxFloat64*2, 1/0, 0/0, sqrt(-1), sqrt(0), 0^-1, (-8)^(1/3),
+NaN/Inf como entrada, operação desconhecida, aridade errada.
+
+Behavior to preserve:
+Nenhum import de net/http nem de qualquer pacote externo no domínio. Não crie handlers, middlewares nem main novo.
+Não use //nolint. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .` sem saída; `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde com cobertura >= 95% em
+internal/calculator; todos os casos obrigatórios cobertos; a definição de Percentage foi explicada; o agente pediu minha validação via ask_user.
+```
+
+### Prompt 2.1 — Feedback de validação: README com contrato do backend
+
+```
+Aprovado (sqrt ignora b). Antes de seguirmos, crie um README.md sobre a nossa aplicação. Coloque as versões das tecnologias,
+os passos para rodar nosso app (tanto back quanto front) e já adicione essas decisões como 'contrato' do nosso backend.
+TUDO EM INGLES NO README.
+```
