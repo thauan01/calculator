@@ -1,0 +1,60 @@
+.status {
+  min-height: 2.75rem;
+  display: grid;
+  align-content: center;
+}
+
+.error,
+.loading {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.error[data-active='true'] {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-error-fg);
+  border-radius: 0.5rem;
+  color: var(--color-error-fg);
+  background: var(--color-error-bg);
+  text-align: start;
+}
+
+.errorContent {
+  display: inline-block;
+  animation: reveal var(--motion-base) ease-out;
+}
+
+.icon {
+  margin-inline-end: var(--space-1);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentcolor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

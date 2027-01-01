@@ -1,0 +1,16 @@
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--touch-target), 1fr));
+  grid-auto-rows: minmax(var(--touch-target), auto);
+  gap: var(--space-2);
+}
+
+.wide {
+  grid-column: span 3;
+}
+
+@media (min-width: 40em) {
+  .keypad {
+    gap: var(--space-3);
+  }
+}

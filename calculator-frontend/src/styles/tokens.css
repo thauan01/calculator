@@ -1,0 +1,105 @@
+/* Global design tokens. Components only read these custom properties; the theme is switched by [data-theme] on <html>. */
+
+:root {
+  color-scheme: light;
+
+  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+
+  --radius-device: 1.75rem;
+  --radius-panel: 1.125rem;
+  --radius-button: 1rem;
+
+  /* Minimum interactive size (WCAG 2.5.5): 44px. */
+  --touch-target: 2.75rem;
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+
+  --color-page: #e6eaf2;
+  --color-device: #f5f7fb;
+  --color-display: #ffffff;
+  --color-border: #ccd3e0;
+  --color-text: #1a1f2b;
+  --color-text-muted: #4d586d;
+  --color-focus: #6d28d9;
+  --color-hover-tint: #000000;
+
+  --color-digit-bg: #ffffff;
+  --color-digit-fg: #1a1f2b;
+  --color-operator-bg: #dbe7ff;
+  --color-operator-fg: #10348a;
+  --color-action-bg: #ffe2d6;
+  --color-action-fg: #8a2806;
+  --color-equals-bg: #1f5fe0;
+  --color-equals-fg: #ffffff;
+
+  --color-error-bg: #fde8ec;
+  --color-error-fg: #a1102a;
+
+  --shadow-device:
+    0 1.5rem 3rem -0.75rem rgb(20 30 60 / 25%), 0 0.25rem 0.75rem rgb(20 30 60 / 10%);
+  --shadow-button: 0 1px 0 rgb(20 30 60 / 12%);
+  --shadow-button-pressed: inset 0 2px 4px rgb(20 30 60 / 25%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-page: #0c0f16;
+  --color-device: #1a1f2b;
+  --color-display: #10131b;
+  --color-border: #39425a;
+  --color-text: #f1f4fa;
+  --color-text-muted: #a9b3c8;
+  --color-focus: #c4b5fd;
+  --color-hover-tint: #ffffff;
+
+  --color-digit-bg: #2b3246;
+  --color-digit-fg: #f1f4fa;
+  --color-operator-bg: #24397a;
+  --color-operator-fg: #d2e2ff;
+  --color-action-bg: #6b2a16;
+  --color-action-fg: #ffdccf;
+  --color-equals-bg: #6aa3ff;
+  --color-equals-fg: #06122b;
+
+  --color-error-bg: #3b1620;
+  --color-error-fg: #ff9fae;
+
+  --shadow-device: 0 1.5rem 3rem -0.75rem rgb(0 0 0 / 70%), 0 0.25rem 0.75rem rgb(0 0 0 / 40%);
+  --shadow-button: 0 1px 0 rgb(0 0 0 / 40%);
+  --shadow-button-pressed: inset 0 2px 4px rgb(0 0 0 / 55%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

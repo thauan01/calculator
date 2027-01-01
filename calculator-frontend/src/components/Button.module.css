@@ -1,0 +1,79 @@
+.button {
+  --button-bg: var(--color-digit-bg);
+  --button-fg: var(--color-digit-fg);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--button-fg);
+  background: var(--button-bg);
+  box-shadow: var(--shadow-button);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--motion-fast) ease,
+    transform var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
+}
+
+.digit {
+  --button-bg: var(--color-digit-bg);
+  --button-fg: var(--color-digit-fg);
+}
+
+.operator {
+  --button-bg: var(--color-operator-bg);
+  --button-fg: var(--color-operator-fg);
+}
+
+.action {
+  --button-bg: var(--color-action-bg);
+  --button-fg: var(--color-action-fg);
+}
+
+.equals {
+  --button-bg: var(--color-equals-bg);
+  --button-fg: var(--color-equals-fg);
+  border-color: transparent;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: color-mix(in srgb, var(--button-bg), var(--color-hover-tint) 10%);
+  }
+}
+
+.button:active {
+  background: color-mix(in srgb, var(--button-bg), var(--color-hover-tint) 18%);
+  box-shadow: var(--shadow-button-pressed);
+  transform: scale(0.96);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 40em) {
+  .button {
+    font-size: 1.5rem;
+    padding-block: var(--space-4);
+  }
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+}

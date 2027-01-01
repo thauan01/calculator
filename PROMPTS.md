@@ -484,3 +484,70 @@ cobertura do hook >= 85%;
 fluxos de sucesso, erro do backend, erro de rede, timeout, duplo submit e unmount cobertos;
 o agente pediu minha aprovacao via ask_user.
 ```
+
+### Prompt 4 — Componentes visuais acessíveis (`/frontend-developer`)
+
+```text
+/frontend-developer
+
+Context:
+Passo 5 do frontend. A API e o estado ja existem. Construa uma interface responsiva e acessivel sem
+mudar o estado da maquina; componentes devem receber props/testar interacoes.
+
+Task:
+Crie componentes em src/components/:
+- Calculator: container composto
+- Display: expression line + main display + loading/error
+- Keypad: grade responsiva
+- Button: variants digit/operator/action/equals
+- ThemeToggle: alternancia light/dark
+- opcionalmente StatusMessage
+
+Comportamento visual:
+- Layout mobile-first, body em forma de dispositivo/calculadora com cantos arredondados e sombra suave.
+- Cores distintas para digitos, operadores, acoes e equals.
+- Light/dark theme toggle persistido em localStorage.
+- Hover, pressed e focus-visible claros.
+- Transicao sutil em resultados e erro.
+- Expression line, por exemplo "12 × 3 =", acima do valor principal.
+- Touch targets >= 44px.
+- Responsive grid em desktop e mobile.
+
+Acessibilidade:
+- Use elementos button reais e type="button".
+- aria-label completo em todas as acoes, por exemplo "divide", "square root", "clear", "equals".
+- aria-live="polite" para resultado e erro.
+- aria-busy no estado loading.
+- foco visivel em contraste.
+- suporte de teclado: digits, ., +, -, *, /, Enter/Equals, Backspace, Escape.
+- nao dependa apenas de cor para indicar erros/estados.
+- sem rota, menu ou navegao desnecessarios.
+- use semantica HTML valida.
+
+Testes:
+- renderiza todos os botoes esperados.
+- 7 × 6 = mostra 42 com API mocked.
+- 1 ÷ 0 mostra o erro retornado.
+- raiz quadrada de 4 é igual a 2
+- 10 elevado a potência 2 é igual a 100
+- clear, backspace e toggle sign.
+- keyboard Enter, Backspace e Escape.
+- theme toggle altera o tema.
+- botoes possuem labels e touch targets nao podem ser testados visualmente, mas o CSS deve cumprir.
+
+Behavior to preserve:
+Nao coloque regras da maquina dentro dos componentes.
+Preserve a separacao API/hook/componentes.
+Nao introduza UI framework pesado ou assets externos.
+Estilo: CSS Modules (*.module.css, um por componente) com variaveis CSS (custom properties) para o tema
+light/dark em um arquivo global de tokens; sem Tailwind, styled-components ou libs de componentes.
+Testes ficam ao lado dos componentes (*.test.tsx).
+Atualize PROMPTS.md com este prompt.
+
+Definition of done:
+npm run lint, npm run build e npm run test:coverage verdes;
+componentes principais cobertos por testes;
+layout validado conceptualmente em CSS mobile-first;
+nenhum erro obvio de semantica/acessibilidade;
+o agente pediu minha aprovacao via ask_user.
+```
