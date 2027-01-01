@@ -254,3 +254,38 @@ Todos os gates verdes com a saída exibida; tabela de curls reais cobrindo todo 
 checklist da skill preenchido com justificativas; cobertura total >= 85% com lacunas listadas;
 o agente pediu minha validação via ask_user.
 ```
+
+### Prompt 7 — Observabilidade: logger estruturado + espelho no console (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 3.1 do backend (observabilidade). Requisito: TODA resposta JSON da API deve ser publicada nos logs, com um log equivalente no console.
+A API e o bootstrap já existem e a Config já tem LOG_LEVEL e LOG_CONSOLE. Somente stdlib (log/slog). Este prompt cria apenas o pacote de logging;
+a integração com o HTTP é o próximo prompt.
+
+Task:
+Em calculator-backend/internal/observability, testes primeiro:
+1. Logger estruturado com slog.JSONHandler (timestamp UTC ISO-8601, level em maiúsculas, service{name,version,environment} conforme a skill, msg).
+2. Segundo handler (fan-out/Composite/Decorator) que, para CADA registro estruturado, imprime automaticamente a linha legível no stdout;
+   nenhuma chamada de log pode existir em apenas uma das saídas. Formatos EXATOS:
+   [INFO] server started on :8080 | [REQ] <id> POST /api/v1/calculate <corpo> | [RES] <id> 200 3ms <json> |
+   [ERR] <id> 400 1ms <json> | [PANIC] <id> <mensagem> | [INFO] server shutting down (signal: interrupt)
+3. LOG_LEVEL (debug|info|warn|error) controla o nível; LOG_CONSOLE (default true) liga/desliga só o espelho do console.
+4. Camada de redação: nunca registrar Authorization, Cookie nem headers sensíveis; função de redaction testada;
+   explique por que ela existe mesmo sem PII neste domínio.
+5. Truncar corpos logados em 4 KB com marcador explícito (ex.: "...[truncated N bytes]"), sem quebrar UTF-8 nem o JSON do log.
+6. Interface pequena de Logger para que middlewares dependam de abstração.
+Testes com buffer: cada entrada estruturada gera a linha de console; formato exato de cada linha; LOG_CONSOLE=false remove só o console;
+níveis; truncamento; redaction.
+
+Behavior to preserve:
+Não integrar ao HTTP ainda e não alterar o comportamento da API, do domínio nem da config existentes. Somente stdlib; sem //nolint;
+funções < 50 linhas, arquivos < 300 linhas. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .`, `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde; existe um único ponto de código que garante
+"toda entrada estruturada tem espelho no console"; os formatos de linha batem com a tabela do instructions.md (Passo 3);
+o agente pediu minha validação via ask_user.
+```
