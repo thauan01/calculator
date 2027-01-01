@@ -381,3 +381,106 @@ Vamos simplesmente ler o que o backend está retornando, no caso desses erros. L
 Vamos ajustar. Teremos apenas um .env no nosso projeto, e ele será na raiz, no mesmo nível dos projetos front e back.
 Unifique dessa forma, e faça os ajustes para que o front leia o .env correto.
 ```
+
+### Prompt 3.1 — Reducer puro da calculadora (`/frontend-developer`)
+
+```text
+/frontend-developer
+
+Context:
+Passo 4.2 do frontend. O API client tipado esta aprovado. Crie apenas o reducer puro (sem React, sem fetch,
+sem componentes e sem CSS) em src/hooks/calculatorReducer.ts, com tipos em src/types/. O hook que conecta
+o reducer ao API client sera o Prompt 3.2.
+
+Task:
+Modele um reducer/state machine com states:
+- entrada do primeiro operando
+- operador selecionado
+- entrada do segundo operando
+- resultado
+- erro
+- loading durante request
+
+Defina actions para:
+- digit, decimal, toggle-sign, backspace, clear
+- select-operation, evaluate, unary-operation
+- calculate-request, calculate-success, calculate-error
+
+Comportamento exigido:
+- Digitos 0-9 e ponto decimal.
+- Operacoes +, -, *, / (apresentadas visualmente como +, −, ×, ÷).
+- Operacoes opcionais power, sqrt e percentage.
+- C limpa tudo; backspace remove o ultimo caractere; ± troca o sinal.
+- Unary sqrt/% marcam o estado como pronto para envio imediato ao backend.
+- = marca o estado como pronto para envio ao backend em operacoes binarias.
+- Operacoes encadeadas usam o resultado anterior como primeiro operando.
+- Regra de negocio no backend: divisao por zero, sqrt de negativo e qualquer outra regra de dominio
+  sao decididas apenas pelo backend; o reducer apenas guarda a mensagem de erro recebida.
+- A display value nao aceita NaN/Infinity.
+- Validacao local apenas de formato de entrada: numero vazio, ponto isolado, expoente excessivo e -0.
+
+Teste tabela-driven (reducer puro, sem mocks de rede):
+- 7 × 6 = -> estado pronto para enviar {operation:"multiply",a:7,b:6}; calculate-success com 42 atualiza result e expression.
+- calculate-error com "division by zero" -> estado de erro com a mensagem do backend.
+- sqrt(-1) e sempre enviado ao backend; o frontend nao o rejeita localmente.
+- 50 % 200 no formato da UI: 50% de 200, envia {operation:"percentage",a:50,b:200}.
+- backspace, clear, toggle sign, decimal repetido, chained 7 + 2 × 3.
+- actions de digito/operacao/evaluate sao ignoradas durante loading.
+- recover de erro permite nova entrada.
+
+Behavior to preserve:
+Reducer e funcoes puras, sem efeitos colaterais; nao duplique logica em componentes.
+Nao faca calculo aritmetico no frontend, exceto parsing, formatacao e transicao da maquina.
+Testes ficam ao lado do codigo (calculatorReducer.test.ts), nao em pasta separada.
+Atualize PROMPTS.md com este prompt.
+
+Definition of done:
+npm run lint, npm run build e npm run test:coverage verdes;
+cobertura do reducer >= 85%;
+todos os fluxos principais e estados de loading/error cobertos;
+a definicao de porcentagem e a regra "decisoes de negocio no backend" (incl. sqrt negativo) estao
+explicadas no codigo ou README;
+o agente pediu minha aprovacao via ask_user.
+```
+
+### Prompt 3.2 — Hook `useCalculator` integrado ao API client (`/frontend-developer`)
+
+```text
+/frontend-developer
+
+Context:
+Passo 4.3 do frontend. O reducer puro (Prompt 3.1) e o API client tipado (Prompt 2) estao aprovados.
+Crie o hook useCalculator em src/hooks/useCalculator.ts, sem importar componentes ou CSS.
+
+Task:
+1. Use useReducer com o reducer do Prompt 3.1.
+2. Receba o API client por injecao (parametro com default para o cliente real); nao use fetch direto.
+3. Quando o estado indicar envio, despache calculate-request, chame o cliente e despache
+   calculate-success ou calculate-error.
+4. Exponha estado e acoes (digit, decimal, toggleSign, backspace, clear, selectOperation, evaluate,
+   unaryOperation) para os componentes.
+5. Cancele a requisicao pendente no unmount (AbortController) e nao atualize estado apos unmount.
+6. Garanta que loading nunca fique preso em timeout, abort ou erro de rede.
+
+Teste (renderHook + API client mockado):
+- 7 × 6 = -> 42 apos mocked calculate, com o request correto.
+- 1 ÷ 0 -> mensagem de erro retornada pelo backend.
+- sqrt(-1) e enviado ao backend e o erro dele e exibido.
+- 50 % 200 envia {operation:"percentage",a:50,b:200}.
+- duplo clique em = durante loading gera apenas uma chamada.
+- sucesso substitui result e expression.
+- erro de rede/timeout sai de loading e permite nova entrada.
+- unmount durante a requisicao nao gera atualizacao de estado.
+
+Behavior to preserve:
+Nenhum calculo aritmetico nem regra de dominio no frontend; o backend e a fonte do resultado e dos erros.
+Nao altere o reducer alem do necessario para integracao.
+Testes ficam ao lado do codigo (useCalculator.test.ts).
+Atualize PROMPTS.md com este prompt.
+
+Definition of done:
+npm run lint, npm run build e npm run test:coverage verdes;
+cobertura do hook >= 85%;
+fluxos de sucesso, erro do backend, erro de rede, timeout, duplo submit e unmount cobertos;
+o agente pediu minha aprovacao via ask_user.
+```
