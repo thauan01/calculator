@@ -146,3 +146,31 @@ Aprovado (1 MiB). Ajustes antes de seguir:
    ajustar, o domínio github não pode fazer parte do código.
 2. Crie uma pasta dentro de calculator e outra dentro de http para abrigar os 'tests'. Ajuste as importações necessárias.
 ```
+
+### Prompt 4 — Middlewares: recover e CORS (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 2.3 do backend. A API HTTP já responde ao contrato e define o tipo Middleware e a função Chain (Prompt 3).
+O frontend (Vite, outra origem) precisará chamar a API, então CORS é necessário. A observabilidade (Prompts 7–8) vai plugar logs no recover depois.
+
+Task:
+Testes primeiro, depois dois middlewares em arquivos separados (em internal/http/middleware ou no pacote http; justifique a escolha), somente stdlib:
+1. Recover: captura panic e responde 500 {"error":"internal server error"} sem vazar detalhes; expõe um ponto de extensão
+   (callback/logger injetado) para o log de panic com stack trace ser ligado depois.
+2. CORS configurável por CORS_ALLOWED_ORIGINS (lista separada por vírgula; "*" permitido; vazio = bloqueia cross-origin).
+   Preflight OPTIONS => 204 com Allow-Methods/Allow-Headers (Content-Type, X-Request-ID) e Vary: Origin.
+   Origem não permitida não recebe headers CORS.
+Cada middleware: construtor com opções e uma única responsabilidade.
+Testes: panic => 500 JSON; origem permitida / não permitida / curinga; preflight; ausência de header Origin.
+
+Behavior to preserve:
+O contrato e os testes do Prompt 3 continuam passando sem alteração. O corpo do 500 nunca contém a mensagem do panic.
+Sem dependências externas, sem //nolint. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .`, `go vet ./...` e `golangci-lint run` limpos; `go test ./... -race -cover` verde; todos os cenários de teste listados cobertos;
+preflight não cai em 405; o agente pediu minha validação via ask_user.
+```

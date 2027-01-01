@@ -18,6 +18,9 @@ type requestError struct {
 
 func (e *requestError) Error() string { return e.message }
 
+// errInternal is the generic 500 reported for unexpected failures such as panics.
+var errInternal = &requestError{http.StatusInternalServerError, internalErrorMessage}
+
 // domainErrors are the expected calculator failures; they are client errors.
 var domainErrors = []error{
 	calculator.ErrDivisionByZero,
