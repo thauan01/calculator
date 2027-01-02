@@ -55,6 +55,7 @@ func TestStartupBannerShowsPortAndEndpoints(t *testing.T) {
 		"http://localhost:" + port,
 		"POST http://localhost:" + port + "/api/v1/calculate",
 		"GET  http://localhost:" + port + "/healthz",
+		"Docs:      http://localhost:" + port + "/docs\n",
 		"9.9.9",
 		"http://localhost:5173",
 		"Ctrl+C",

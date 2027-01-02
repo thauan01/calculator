@@ -9,15 +9,17 @@ import (
 	"net/http"
 	"os"
 
+	"calculator-backend/docs"
 	"calculator-backend/internal/calculator"
 	"calculator-backend/internal/config"
 	httpapi "calculator-backend/internal/http"
+	"calculator-backend/internal/observability"
 )
 
 // Application owns the HTTP server and its lifecycle.
 type Application struct {
 	cfg      config.Config
-	log      *slog.Logger
+	log      observability.Logger
 	out      io.Writer
 	server   *http.Server
 	listener net.Listener
@@ -26,7 +28,8 @@ type Application struct {
 // Option customizes New.
 type Option func(*Application)
 
-// WithOutput sets where the human-friendly console messages go (stdout by default).
+// WithOutput sets where the console output goes (stdout by default): the
+// startup banner and the console mirror of every log entry.
 func WithOutput(w io.Writer) Option {
 	return func(a *Application) {
 		if w != nil {
@@ -40,8 +43,17 @@ func WithListener(l net.Listener) Option {
 	return func(a *Application) { a.listener = l }
 }
 
-// WithLogger replaces the default JSON logger.
+// WithLogger replaces the default logger with a plain slog.Logger; no console mirror is added.
 func WithLogger(l *slog.Logger) Option {
+	return func(a *Application) {
+		if l != nil {
+			a.log = observability.NewFromSlog(l)
+		}
+	}
+}
+
+// WithEventLogger replaces the default logger with an observability.Logger.
+func WithEventLogger(l observability.Logger) Option {
 	return func(a *Application) {
 		if l != nil {
 			a.log = l
@@ -60,9 +72,12 @@ func NewApplication() (*Application, error) {
 
 // New builds the application dependencies in order: logger, router, server.
 func New(cfg config.Config, opts ...Option) *Application {
-	a := &Application{cfg: cfg, log: newLogger(cfg), out: os.Stdout}
+	a := &Application{cfg: cfg, out: os.Stdout}
 	for _, opt := range opts {
 		opt(a)
+	}
+	if a.log == nil {
+		a.log = newLogger(cfg, a.out)
 	}
 
 	a.server = &http.Server{
@@ -76,27 +91,20 @@ func New(cfg config.Config, opts ...Option) *Application {
 	return a
 }
 
-func newLogger(cfg config.Config) *slog.Logger {
-	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})
-	return slog.New(handler)
+// newLogger writes structured JSON to stderr and its readable mirror to the console output.
+func newLogger(cfg config.Config, console io.Writer) observability.Logger {
+	return observability.New(os.Stderr, console, observability.Options{
+		Level:          cfg.LogLevel,
+		Console:        cfg.LogConsole,
+		ServiceVersion: cfg.ServiceVersion,
+	})
 }
 
-// newHandler puts CORS outside recover so that even a recovered 500 carries CORS headers.
 func (a *Application) newHandler() http.Handler {
+	cors := httpapi.NewCORS(httpapi.WithAllowedOrigins(a.cfg.CORSAllowedOrigins...))
 	return httpapi.NewRouter(
 		calculator.NewService(),
-		httpapi.WithMiddleware(
-			httpapi.NewCORS(httpapi.WithAllowedOrigins(a.cfg.CORSAllowedOrigins...)),
-			httpapi.NewRecover(httpapi.WithPanicHandler(a.logPanic)),
-		),
-	)
-}
-
-func (a *Application) logPanic(r *http.Request, recovered any, stack []byte) {
-	a.log.Error("panic recovered",
-		"method", r.Method,
-		"path", r.URL.Path,
-		"panic", fmt.Sprint(recovered),
-		"stack", string(stack),
+		httpapi.WithDocs(docs.OpenAPI),
+		httpapi.WithMiddleware(httpapi.DefaultMiddleware(a.log, cors)...),
 	)
 }

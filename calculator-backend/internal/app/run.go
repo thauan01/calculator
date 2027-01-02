@@ -11,10 +11,35 @@ import (
 	"syscall"
 )
 
+// stopSignal is the cancellation cause recorded when the process receives a signal.
+type stopSignal string
+
+func (s stopSignal) Error() string { return "received signal: " + string(s) }
+
+// stopReason names what ended the run: the signal received, or "shutdown" for a plain cancellation.
+func stopReason(ctx context.Context) string {
+	var sig stopSignal
+	if errors.As(context.Cause(ctx), &sig) {
+		return string(sig)
+	}
+	return "shutdown"
+}
+
 // Run serves until SIGINT/SIGTERM or a server failure, then shuts down gracefully.
 func (a *Application) Run() error {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
+
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigs)
+	go func() {
+		select {
+		case sig := <-sigs:
+			cancel(stopSignal(sig.String()))
+		case <-ctx.Done():
+		}
+	}()
 	return a.RunContext(ctx)
 }
 
@@ -29,7 +54,7 @@ func (a *Application) RunContext(ctx context.Context) error {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- a.server.Serve(ln) }()
 	port := listenPort(ln.Addr(), a.cfg.Port)
-	a.log.Info("server started", "addr", ln.Addr().String(), "port", port, "version", a.cfg.ServiceVersion)
+	a.log.ServerStarted(ctx, port, a.cfg.ServiceVersion)
 	if a.cfg.LogConsole {
 		writeBanner(a.out, a.cfg, port)
 	}
@@ -40,7 +65,7 @@ func (a *Application) RunContext(ctx context.Context) error {
 	case <-ctx.Done():
 	}
 
-	a.log.Info("server shutting down")
+	a.log.ServerStopping(ctx, stopReason(ctx))
 	if a.cfg.LogConsole {
 		writeShutdownMessage(a.out)
 	}

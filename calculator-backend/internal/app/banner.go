@@ -21,6 +21,7 @@ func writeBanner(w io.Writer, cfg config.Config, port int) {
 	fmt.Fprintf(&b, "  ➜   Local:     %s\n", base)
 	fmt.Fprintf(&b, "  ➜   Calculate: POST %s/api/v1/calculate\n", base)
 	fmt.Fprintf(&b, "  ➜   Health:    GET  %s/healthz\n", base)
+	fmt.Fprintf(&b, "  📖  Docs:      %s/docs\n", base)
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "  🔖  Version:   %s\n", cfg.ServiceVersion)
 	fmt.Fprintf(&b, "  🔓  CORS:      %s\n", describeOrigins(cfg.CORSAllowedOrigins))

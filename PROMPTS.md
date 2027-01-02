@@ -290,6 +290,43 @@ Definition of done:
 o agente pediu minha validação via ask_user.
 ```
 
+### Prompt 8 — Middleware de log de resposta e Request ID (`/go-expert`)
+
+```
+/go-expert
+
+Context:
+Passo 3.2 do backend. O pacote internal/observability (logger JSON + espelho no console) já existe, assim como os middlewares Recover e CORS
+e a Application. Falta ligar tudo ao HTTP para que cada resposta JSON seja logada, com correlação por request_id. Somente stdlib.
+
+Task:
+Testes primeiro (httptest + buffer de log), depois:
+1. Middleware RequestID: usa X-Request-ID recebido (validar tamanho máximo e caracteres seguros, contra log injection) ou gera um novo
+   (crypto/rand, hex); guarda no context.Context e SEMPRE devolve no header X-Request-ID da resposta.
+2. Wrapper de http.ResponseWriter que captura status (default 200), bytes e o CORPO COMPLETO da resposta (buffer limitado),
+   preservando http.Flusher/Unwrap quando aplicável, sem alterar o que é enviado ao cliente.
+3. Middleware de logging: registra a request (request_id, method, path, corpo limitado a 4 KB, lendo e RESTAURANDO o body)
+   e a resposta (request_id, status, latency_ms, response = JSON completo como retornado); INFO para 2xx/3xx, WARN para 4xx,
+   ERROR para 5xx, com o campo error extraído do JSON de erro.
+4. Integrar o Recover ao logger: panic => level=ERROR com panic e stack trace (runtime/debug.Stack) e linha [PANIC] no console;
+   o cliente continua recebendo 500 JSON genérico com X-Request-ID.
+5. Cadeia: RequestID -> Logging -> Recover -> CORS -> router; explique e teste por que o Recover fica dentro do Logging
+   (para a resposta 500 do panic também ser logada).
+6. Application emite "server started" (port, version) e "server shutting down" (signal).
+Testes obrigatórios: corpo logado idêntico byte a byte ao retornado; linha de console para cada entrada estruturada; request_id igual
+entre log de request, de response e header; X-Request-ID de entrada respeitado e um malicioso (com quebra de linha) substituído;
+truncamento; 400/404/405/413/500 no nível certo; panic; health checks (decida e documente; sugestão: logar em DEBUG).
+Verificação manual com curl.exe (sucesso e erro) mostrando log JSON e linha de console lado a lado.
+
+Behavior to preserve:
+O contrato da API (status, corpos, headers existentes) e todos os testes anteriores permanecem inalterados; o corpo enviado ao cliente não muda
+por causa do log. Nada de headers sensíveis nos logs. Sem dependências externas, sem //nolint. Registre o prompt em PROMPTS.md.
+
+Definition of done:
+`gofmt -l .`, `go vet ./...`, `golangci-lint run`, `go test ./... -race -cover` e `govulncheck ./...` limpos/verdes; todos os testes
+obrigatórios passam; a demonstração manual mostra [REQ]/[RES]/[ERR] com o mesmo request_id e o JSON completo; o agente pediu minha validação via ask_user.
+```
+
 ## Frontend
 
 ### Prompt 0 — Preparação e contexto (`/frontend-developer`)

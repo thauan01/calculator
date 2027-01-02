@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Calculator API
+  version: 1.0.0
+  description: |
+    HTTP API that exposes the calculator domain.
+
+    Rules that apply to `POST /api/v1/calculate`:
+    - `operation` and `a` are always required.
+    - `b` is required by binary operations (`add`, `subtract`, `multiply`, `divide`, `power`, `percentage`)
+      and ignored by the unary operation `sqrt`.
+    - Expected calculation failures (division by zero, negative square root, invalid input, overflow,
+      unknown operation) and malformed requests are reported as `400`.
+    - Unexpected failures (for example a recovered panic) are reported as a generic `500`;
+      internal details are never exposed.
+    - Every response has `Content-Type: application/json`.
+servers:
+  - url: /
+    description: Same origin that serves this document (default when served by the API or a Swagger UI on the same domain).
+  - url: '{scheme}://{host}{port}'
+    description: Configurable server. Set the variables for the target environment.
+    variables:
+      scheme:
+        default: http
+        enum: [http, https]
+        description: Protocol. Use https outside local development.
+      host:
+        default: localhost
+        description: Host name of the target environment, for example api.example.com.
+      port:
+        default: ':8080'
+        description: Port prefixed by a colon (for example ':8080'), or an empty string to use the scheme default (80/443).
+tags:
+  - name: Calculator
+  - name: Health
+paths:
+  /api/v1/calculate:
+    post:
+      tags: [Calculator]
+      summary: Run a calculator operation
+      operationId: calculate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculateRequest'
+            examples:
+              add:
+                summary: add (2 + 3)
+                value: { operation: add, a: 2, b: 3 }
+              subtract:
+                summary: subtract (10 - 4)
+                value: { operation: subtract, a: 10, b: 4 }
+              multiply:
+                summary: multiply (6 * 7)
+                value: { operation: multiply, a: 6, b: 7 }
+              divide:
+                summary: divide (10 / 4)
+                value: { operation: divide, a: 10, b: 4 }
+              power:
+                summary: power (2 ^ 10)
+                value: { operation: power, a: 2, b: 10 }
+              sqrt:
+                summary: sqrt (unary, b is ignored)
+                value: { operation: sqrt, a: 16 }
+              percentage:
+                summary: percentage (50% of 200)
+                value: { operation: percentage, a: 50, b: 200 }
+              badRequestMissingField:
+                summary: 400 - required field missing
+                value: { operation: add, b: 3 }
+              divisionByZero:
+                summary: 400 - division by zero
+                value: { operation: divide, a: 10, b: 0 }
+      responses:
+        '200':
+          description: Operation executed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculateResponse'
+              examples:
+                add:
+                  summary: add (2 + 3)
+                  value: { result: 5 }
+                subtract:
+                  summary: subtract (10 - 4)
+                  value: { result: 6 }
+                multiply:
+                  summary: multiply (6 * 7)
+                  value: { result: 42 }
+                divide:
+                  summary: divide (10 / 4)
+                  value: { result: 2.5 }
+                power:
+                  summary: power (2 ^ 10)
+                  value: { result: 1024 }
+                sqrt:
+                  summary: sqrt (16)
+                  value: { result: 4 }
+                percentage:
+                  summary: percentage (50% of 200)
+                  value: { result: 100 }
+        '400':
+          description: |
+            Invalid request or expected calculation failure. This includes division by zero
+            (`divide` with `b = 0`, or `power` with `a = 0` and `b < 0`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingField:
+                  summary: Required field missing
+                  value: { error: field a is required }
+                divisionByZero:
+                  summary: Division by zero
+                  value: { error: division by zero }
+                unknownOperation:
+                  summary: Unknown operation
+                  value: { error: unknown operation }
+                negativeSqrt:
+                  summary: Square root of a negative number
+                  value: { error: square root of a negative number }
+                malformedJson:
+                  summary: Malformed JSON body
+                  value: { error: malformed json body }
+        '413':
+          description: Request body exceeds the configured limit (1 MiB by default).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example: { error: request body too large }
+        '415':
+          description: The Content-Type header is not `application/json`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example: { error: content type must be application/json }
+        '500':
+          description: Unexpected failure (for example a recovered panic). The message is always generic.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example: { error: internal server error }
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      operationId: healthz
+      responses:
+        '200':
+          description: The process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+              example: { status: healthy }
+  /readyz:
+    get:
+      tags: [Health]
+      summary: Readiness probe
+      operationId: readyz
+      responses:
+        '200':
+          description: The service can accept traffic.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+              example: { status: ready }
+components:
+  schemas:
+    Operation:
+      type: string
+      enum: [add, subtract, multiply, divide, power, sqrt, percentage]
+      description: |
+        - `add`: a + b
+        - `subtract`: a - b
+        - `multiply`: a * b
+        - `divide`: a / b (b = 0 is a division by zero)
+        - `power`: a raised to b
+        - `sqrt`: square root of a (unary)
+        - `percentage`: a percent of b, that is a * b / 100
+    CalculateRequest:
+      type: object
+      additionalProperties: false
+      required: [operation, a]
+      properties:
+        operation:
+          $ref: '#/components/schemas/Operation'
+        a:
+          type: number
+          format: double
+          description: First operand. Must be a finite number.
+          example: 10
+        b:
+          type: number
+          format: double
+          description: Second operand. Required by binary operations and ignored by `sqrt`.
+          example: 4
+    CalculateResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: number
+          format: double
+          example: 2.5
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Client-safe error message.
+          example: division by zero
+    StatusResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: healthy

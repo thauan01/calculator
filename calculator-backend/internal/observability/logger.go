@@ -70,3 +70,9 @@ type eventLogger struct {
 func New(structured, console io.Writer, opts Options) Logger {
 	return &eventLogger{log: slog.New(NewHandler(structured, console, opts))}
 }
+
+// NewFromSlog adapts an existing slog.Logger; the caller owns its handler, so
+// no console mirror is added.
+func NewFromSlog(l *slog.Logger) Logger {
+	return &eventLogger{log: l}
+}

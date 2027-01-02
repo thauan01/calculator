@@ -10,6 +10,7 @@ const (
 type config struct {
 	maxBodyBytes int64
 	middlewares  []Middleware
+	openAPISpec  []byte
 }
 
 // Option customizes NewRouter.
@@ -42,6 +43,7 @@ func NewRouter(calc Calculator, opts ...Option) http.Handler {
 	mux.Handle(calculatePath, allowMethod(http.MethodPost, h.calculate))
 	mux.Handle("/healthz", allowMethod(http.MethodGet, healthz))
 	mux.Handle("/readyz", allowMethod(http.MethodGet, readyz))
+	registerDocs(mux, cfg.openAPISpec)
 	mux.HandleFunc("/", notFound)
 
 	return Chain(mux, cfg.middlewares...)

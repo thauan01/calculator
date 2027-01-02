@@ -55,7 +55,7 @@ func (l *eventLogger) ServerStopping(ctx context.Context, signal string) {
 }
 
 func (l *eventLogger) Request(ctx context.Context, id, method, path string, body []byte) {
-	l.log.LogAttrs(ctx, slog.LevelInfo, "request received",
+	l.log.LogAttrs(ctx, successLevel(ctx), "request received",
 		slog.String(keyEvent, eventRequest),
 		slog.String(keyRequestID, id),
 		slog.String(keyMethod, method),
@@ -64,7 +64,7 @@ func (l *eventLogger) Request(ctx context.Context, id, method, path string, body
 }
 
 func (l *eventLogger) Response(ctx context.Context, id string, status int, latency time.Duration, body []byte) {
-	level, event, msg := slog.LevelInfo, eventResponse, "response published"
+	level, event, msg := successLevel(ctx), eventResponse, "response published"
 	switch {
 	case status >= statusServerError:
 		level, event, msg = slog.LevelError, eventErrorResponse, "error response"
