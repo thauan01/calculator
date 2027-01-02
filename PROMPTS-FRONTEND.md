@@ -1,557 +1,514 @@
-# PROMPTS-FRONTEND.md - Roteiro de prompts do Frontend (skill `/frontend-developer`)
+# PROMPTS-FRONTEND.md - Frontend prompt roadmap (skill `/frontend-developer`)
 
-Roteiro passo-a-passo para construir o frontend da calculadora **sem escrever código manualmente**:
-cada prompt abaixo deve ser colado no agente, um por vez e na ordem. Fontes:
+Step-by-step roadmap to build the calculator frontend **without writing code manually**:
+each prompt below must be pasted into the agent, one at a time and in order. Sources:
 [doc.md](./doc.md), [instructions.md](./instructions.md),
-[PROMPTS-BACKEND.md](./PROMPTS-BACKEND.md) e
+[PROMPTS-BACKEND.md](./PROMPTS-BACKEND.md) and
 [.github/skills/frontend-developer-skill/SKILL.md](./.github/skills/frontend-developer-skill/SKILL.md).
 
-## Estado do ambiente
+## Environment state
 
-| Item | Estado |
-|------|--------|
+| Item | State |
+|------|-------|
 | Frontend | `calculator-frontend/` - Vite + React 19.3.1 + TypeScript 7.1.2 |
-| Backend | `calculator-backend/` implementado e validado em passos anteriores |
-| API | `POST http://localhost:8080/api/v1/calculate`, `GET /healthz` e `GET /readyz` |
-| Proxy pretendido | `/api` -> `http://localhost:8080` no Vite |
-| Estilo atual | scaffold padrão do Vite; ainda não existe a calculadora |
-| Testes front atuais | Vitest e Testing Library ainda não estão instalados |
+| Backend | `calculator-backend/` implemented and validated in earlier steps |
+| API | `POST http://localhost:8080/api/v1/calculate`, `GET /healthz` and `GET /readyz` |
+| Intended proxy | `/api` -> `http://localhost:8080` in Vite |
+| Current styling | default Vite scaffold; the calculator does not exist yet |
+| Current frontend tests | Vitest and Testing Library are not installed yet |
 | Node / npm | `26.15.1` / `11.21.3` |
 
-Os nomes reais das pastas são `calculator-backend` e `calculator-frontend`. Não use `/backend`
-ou `/frontend` como caminhos absolutos.
+The actual folder names are `calculator-backend` and `calculator-frontend`. Do not use `/backend`
+or `/frontend` as absolute paths.
 
-## Como usar
+## How to use
 
-1. Use `/frontend-developer` em todo prompt de implementação ou revisão do frontend.
-2. Cada prompt segue `Context / Task / Behavior to preserve / Definition of done`.
-3. Todo passo termina com um **GATE DE VALIDAÇÃO HUMANA**: o agente deve resumir o trabalho,
-   mostrar os arquivos alterados e os resultados dos comandos, e parar com `ask_user`.
-4. Não avance enquanto o usuário não aprovar o gate.
-5. Registre cada prompt realmente usado em `PROMPTS.md`, sem apagar registros existentes.
-6. Nao misture passos: o objetivo e entregar pequenas mudancas verificaveis.
+1. Use `/frontend-developer` in every frontend implementation or review prompt.
+2. Each prompt follows `Context / Task / Behavior to preserve / Definition of done`.
+3. Every step ends with a **HUMAN VALIDATION GATE**: the agent must summarize the work,
+   show the changed files and the command results, and stop with `ask_user`.
+4. Do not move forward until the user approves the gate.
+5. Record each prompt actually used in `PROMPTS.md`, without deleting existing records.
+6. Do not mix steps: the goal is to deliver small, verifiable changes.
 
-## Contrato entre frontend e backend
+## Contract between frontend and backend
 
-- Base URL de desenvolvimento: proxy `/api` para `http://localhost:8080`.
-- Alternativa configuravel: `VITE_API_URL`.
+- Development base URL: `/api` proxy to `http://localhost:8080`.
+- Configurable alternative: `VITE_API_URL`.
 - Request:
   `POST /api/v1/calculate`
   `Content-Type: application/json`
   `{"operation":"add","a":1,"b":2}`
-- Operacoes: `add`, `subtract`, `multiply`, `divide`, `power`, `sqrt`, `percentage`.
-- Porcentagem: `a percent of b`, ou seja, `a * b / 100`.
-- Sucesso: `200 {"result":3}`.
-- Erro: `400 {"error":"division by zero"}` e os demais erros documentados pelo backend.
-- `sqrt` exige apenas `a`; as demais operacoes binarias exigem `a` e `b`.
+- Operations: `add`, `subtract`, `multiply`, `divide`, `power`, `sqrt`, `percentage`.
+- Percentage: `a percent of b`, that is, `a * b / 100`.
+- Success: `200 {"result":3}`.
+- Error: `400 {"error":"division by zero"}` and the other errors documented by the backend.
+- `sqrt` requires only `a`; the other binary operations require `a` and `b`.
 
 ---
 
-## Prompt 0 - Preparacao e contexto do frontend
+## Prompt 0 - Frontend preparation and context
 
 ```
 /frontend-developer
 
 Context:
-Estamos construindo o frontend React + TypeScript da calculadora full-stack descrita em doc.md e
-instructions.md. O frontend real fica em calculator-frontend/. O backend real fica em
-calculator-backend/ e ja implementa POST /api/v1/calculate, /healthz e /readyz.
+We are building the React + TypeScript frontend of the full-stack calculator described in doc.md and
+instructions.md. The real frontend lives in calculator-frontend/. The real backend lives in
+calculator-backend/ and already implements POST /api/v1/calculate, /healthz and /readyz.
 
-Leia por completo: doc.md, instructions.md, PROMPTS-BACKEND.md,
-.github/skills/frontend-developer-skill/SKILL.md e o README.md atual.
+Read in full: doc.md, instructions.md, PROMPTS-BACKEND.md,
+.github/skills/frontend-developer-skill/SKILL.md and the current README.md.
 
 Task:
-1. Resuma em no maximo 10 linhas o que o frontend precisa entregar.
-2. Confirme Node/npm, React, React DOM, TypeScript, Vite e oxlint.
-3. Inspecione src/ e liste o que sera substituido ou removido do scaffold do Vite.
-4. Apresente a arvore final planejada para calculator-frontend/, com uma linha de responsabilidade por arquivo.
-5. Confirme que PROMPTS.md existe na raiz e adicione apenas um registro indicando que o roteiro
-   de prompts frontend esta sendo iniciado.
+1. Summarize in at most 10 lines what the frontend needs to deliver.
+2. Confirm Node/npm, React, React DOM, TypeScript, Vite and oxlint.
+3. Inspect src/ and list what will be replaced or removed from the Vite scaffold.
+4. Present the planned final tree for calculator-frontend/, with one line of responsibility per file.
+5. Confirm that PROMPTS.md exists at the root and add only one record indicating that the frontend
+   prompt roadmap is being started.
 
 Behavior to preserve:
-Nao escreva codigo de negocio. Nao altere App.tsx, App.css, index.css, package.json ou vite.config.ts.
-A unica alteracao permitida neste passo e PROMPTS.md. Sem dependencias externas ainda.
+Do not write business code. Do not change App.tsx, App.css, index.css, package.json or vite.config.ts.
+The only change allowed in this step is PROMPTS.md. No external dependencies yet.
 
 Definition of done:
-Resumo, versoes confirmadas, inventario do scaffold e arvore final apresentados;
-PROMPTS.md atualizado com o marco deste prompt; o agente parou e pediu minha aprovacao via ask_user.
+Summary, confirmed versions, scaffold inventory and final tree presented;
+PROMPTS.md updated with the milestone for this prompt; the agent stopped and asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** a arvore separa API, tipos, hook, componentes e testes? Nenhum codigo foi alterado?
+**Evaluator checklist:** does the tree separate API, types, hook, components and tests? Was no code changed?
 
 ---
 
-## Prompt 1 - Tooling de testes e scripts
+## Prompt 1 - Test tooling and scripts
 
 ```
 /frontend-developer
 
 Context:
-Passo 4 do frontend. O Prompt 0 confirmou o estado inicial e o frontend continua sendo apenas o scaffold.
-O objetivo deste passo e preparar React Testing Library, Vitest e um gate de qualidade reproduzivel,
-sem implementar ainda a calculadora.
+Frontend step 4. Prompt 0 confirmed the initial state and the frontend is still just the scaffold.
+The goal of this step is to prepare React Testing Library, Vitest and a reproducible quality gate,
+without implementing the calculator yet.
 
 Task:
-1. Instale como dependencias de desenvolvimento:
-   vitest, jsdom, @testing-library/react, @testing-library/jest-dom e @testing-library/user-event.
-   Use @vitest/coverage-v8 se for necessario para o relatorio de cobertura.
-2. Configure Vitest no Vite (test environment jsdom, setupFiles e cobertura).
-3. Adicione scripts package.json: test, test:coverage e talvez check.
-4. Crie setup de testes com jest-dom.
-5. Crie um teste inicial minimo que prove que Vitest + React Testing Library renderizam um componente.
-6. Atualize PROMPTS.md com este prompt.
+1. Install as development dependencies:
+   vitest, jsdom, @testing-library/react, @testing-library/jest-dom and @testing-library/user-event.
+   Use @vitest/coverage-v8 if needed for the coverage report.
+2. Configure Vitest in Vite (jsdom test environment, setupFiles and coverage).
+3. Add package.json scripts: test, test:coverage and possibly check.
+4. Create a test setup with jest-dom.
+5. Create a minimal initial test proving that Vitest + React Testing Library render a component.
+6. Update PROMPTS.md with this prompt.
 
 Behavior to preserve:
-Nao implemente componentes da calculadora. Preserve npm run dev, npm run build e npm run lint.
-Nao use mocks globais desnecessarios nem cobertura com threshold ainda.
-Mantenha lockfile consistente.
+Do not implement calculator components. Preserve npm run dev, npm run build and npm run lint.
+Do not use unnecessary global mocks or coverage thresholds yet.
+Keep the lockfile consistent.
 
 Definition of done:
-npm run lint passa; npm run build passa; npm test -- --run passa;
-npm run test:coverage gera cobertura do projeto; pacote instalado sem vulnerabilidade de manifesto nova
-que seja enderecavel neste escopo; o agente pediu minha aprovacao via ask_user.
+npm run lint passes; npm run build passes; npm test -- --run passes;
+npm run test:coverage generates project coverage; package installed with no new manifest vulnerability
+that is addressable in this scope; the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** Vitest e Testing Library foram instalados pelo npm? Os scripts funcionam no PowerShell?
-O teste inicial passa sem instancias reais do backend?
+**Evaluator checklist:** were Vitest and Testing Library installed via npm? Do the scripts work in PowerShell?
+Does the initial test pass without real backend instances?
 
 ---
 
-## Prompt 2 - Contrato tipado da API
+## Prompt 2 - Typed API contract
 
 ```
 /frontend-developer
 
 Context:
-Passo 4.1 do frontend. Vitest e Testing Library ja existem. Antes da interface, crie uma camada API tipada
-e testavel em calculator-frontend/src/api/. Nao chame a API diretamente dos componentes.
+Frontend step 4.1. Vitest and Testing Library already exist. Before the interface, create a typed and
+testable API layer in calculator-frontend/src/api/. Do not call the API directly from components.
 
 Task:
-Escreva testes primeiro para:
-1. Um request para add com POST, Content-Type application/json e body JSON correto.
-2. Resposta 200 com {"result":3} convertida para o tipo esperado.
-3. Resposta 400 com {"error":"division by zero"} convertida em um erro de dominio amigavel.
-4. Resposta HTTP nao-JSON ou erro sem payload convertido em erro generico seguro.
-5. Network failure convertido em uma mensagem clara, sem vazamento de detalhes internos.
-6. Abort/cancelamento da requisicao, se implementado no cliente.
-7. URL base: /api em desenvolvimento e VITE_API_URL quando configurado.
+Write tests first for:
+1. A request for add with POST, Content-Type application/json and the correct JSON body.
+2. A 200 response with {"result":3} converted to the expected type.
+3. A 400 response with {"error":"division by zero"} converted into a friendly domain error.
+4. A non-JSON HTTP response or an error without payload converted into a safe generic error.
+5. Network failure converted into a clear message, without leaking internal details.
+6. Request abort/cancellation, if implemented in the client.
+7. Base URL: /api in development and VITE_API_URL when configured.
 
-Implementacao minima:
-- Types para Operation, CalculateRequest, CalculateSuccess, CalculateError e CalculatorError.
-- Cliente com fetch nativo (sem axios); POST /api/v1/calculate.
-- Timeout ou AbortController para evitar requisicoes pendentes indefinidamente.
-- Parse seguro da resposta, verificando status e formato esperado.
-- Testes do cliente com mocked fetch, sem dependencias externas para HTTP, ao lado do codigo (*.test.ts).
-- Arquivos de responsabilidade unica em src/api/ e src/types/.
-- Configure o proxy em vite.config.ts: /api -> http://localhost:8080.
-- Opcionalmente crie .env.example com VITE_API_URL=/api.
+Minimal implementation:
+- Types for Operation, CalculateRequest, CalculateSuccess, CalculateError and CalculatorError.
+- Client with native fetch (no axios); POST /api/v1/calculate.
+- Timeout or AbortController to avoid indefinitely pending requests.
+- Safe response parsing, checking status and expected format.
+- Client tests with mocked fetch, no external dependencies for HTTP, next to the code (*.test.ts).
+- Single-responsibility files in src/api/ and src/types/.
+- Configure the proxy in vite.config.ts: /api -> http://localhost:8080.
+- Optionally create .env.example with VITE_API_URL=/api.
 
 Behavior to preserve:
-O frontend nao deve implementar calculos no cliente; o backend continua sendo a fonte do resultado.
-Erros exibidos ao usuario devem ser legiveis e nao vazar HTML, stack trace ou resposta bruta.
-Nao adicione historico persistente, autenticacao ou backend fake.
-Atualize PROMPTS.md com este prompt.
+The frontend must not implement calculations on the client; the backend remains the source of the result.
+Errors shown to the user must be readable and must not leak HTML, stack traces or the raw response.
+Do not add persistent history, authentication or a fake backend.
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-npm run lint, npm run build e npm run test:coverage verdes;
-testes cobrem 200, 400, resposta invalida, network error e timeout/cancelamento;
-nenhum componente da UI implementado neste passo;
-o agente pediu minha aprovacao via ask_user.
+npm run lint, npm run build and npm run test:coverage green;
+tests cover 200, 400, invalid response, network error and timeout/cancellation;
+no UI component implemented in this step;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** o body JSON enviado esta correto? Erros 400 sao separados de falhas de rede?
-A URL usa /api localmente e permite VITE_API_URL?
+**Evaluator checklist:** is the JSON body sent correct? Are 400 errors separated from network failures?
+Does the URL use /api locally and allow VITE_API_URL?
 
 ---
 
-## Prompt 3.1 - Reducer puro da calculadora
+## Prompt 3.1 - Pure calculator reducer
 
 ```
 /frontend-developer
 
 Context:
-Passo 4.2 do frontend. O API client tipado esta aprovado. Crie apenas o reducer puro (sem React, sem fetch,
-sem componentes e sem CSS) em src/hooks/calculatorReducer.ts, com tipos em src/types/. O hook que conecta
-o reducer ao API client sera o Prompt 3.2.
+Frontend step 4.2. The typed API client is approved. Create only the pure reducer (no React, no fetch,
+no components and no CSS) in src/hooks/calculatorReducer.ts, with types in src/types/. The hook that connects
+the reducer to the API client will be Prompt 3.2.
 
 Task:
-Modele um reducer/state machine com states:
-- entrada do primeiro operando
-- operador selecionado
-- entrada do segundo operando
-- resultado
-- erro
-- loading durante request
+Model a reducer/state machine with states:
+- first operand input
+- operator selected
+- second operand input
+- result
+- error
+- loading during request
 
-Defina actions para:
+Define actions for:
 - digit, decimal, toggle-sign, backspace, clear
 - select-operation, evaluate, unary-operation
 - calculate-request, calculate-success, calculate-error
 
-Comportamento exigido:
-- Digitos 0-9 e ponto decimal.
-- Operacoes +, -, *, / (apresentadas visualmente como +, −, ×, ÷).
-- Operacoes opcionais power, sqrt e percentage.
-- C limpa tudo; backspace remove o ultimo caractere; ± troca o sinal.
-- Unary sqrt/% marcam o estado como pronto para envio imediato ao backend.
-- = marca o estado como pronto para envio ao backend em operacoes binarias.
-- Operacoes encadeadas usam o resultado anterior como primeiro operando.
-- Regra de negocio no backend: divisao por zero, sqrt de negativo e qualquer outra regra de dominio
-  sao decididas apenas pelo backend; o reducer apenas guarda a mensagem de erro recebida.
-- A display value nao aceita NaN/Infinity.
-- Validacao local apenas de formato de entrada: numero vazio, ponto isolado, expoente excessivo e -0.
+Required behavior:
+- Digits 0-9 and decimal point.
+- Operations +, -, *, / (visually presented as +, −, ×, ÷).
+- Optional operations power, sqrt and percentage.
+- C clears everything; backspace removes the last character; ± toggles the sign.
+- Unary sqrt/% mark the state as ready to be sent immediately to the backend.
+- = marks the state as ready to be sent to the backend for binary operations.
+- Chained operations use the previous result as the first operand.
+- Business rule in the backend: division by zero, sqrt of a negative and any other domain rule
+  are decided only by the backend; the reducer only stores the error message received.
+- The display value does not accept NaN/Infinity.
+- Local validation only of the input format: empty number, isolated dot, excessive exponent and -0.
 
-Teste tabela-driven (reducer puro, sem mocks de rede):
-- 7 × 6 = -> estado pronto para enviar {operation:"multiply",a:7,b:6}; calculate-success com 42 atualiza result e expression.
-- calculate-error com "division by zero" -> estado de erro com a mensagem do backend.
-- sqrt(-1) e sempre enviado ao backend; o frontend nao o rejeita localmente.
-- 50 % 200 no formato da UI: 50% de 200, envia {operation:"percentage",a:50,b:200}.
-- backspace, clear, toggle sign, decimal repetido, chained 7 + 2 × 3.
-- actions de digito/operacao/evaluate sao ignoradas durante loading.
-- recover de erro permite nova entrada.
+Table-driven tests (pure reducer, no network mocks):
+- 7 × 6 = -> state ready to send {operation:"multiply",a:7,b:6}; calculate-success with 42 updates result and expression.
+- calculate-error with "division by zero" -> error state with the backend message.
+- sqrt(-1) is always sent to the backend; the frontend does not reject it locally.
+- 50 % 200 in the UI format: 50% of 200, sends {operation:"percentage",a:50,b:200}.
+- backspace, clear, toggle sign, repeated decimal, chained 7 + 2 × 3.
+- digit/operation/evaluate actions are ignored during loading.
+- recovering from an error allows new input.
 
 Behavior to preserve:
-Reducer e funcoes puras, sem efeitos colaterais; nao duplique logica em componentes.
-Nao faca calculo aritmetico no frontend, exceto parsing, formatacao e transicao da maquina.
-Testes ficam ao lado do codigo (calculatorReducer.test.ts), nao em pasta separada.
-Atualize PROMPTS.md com este prompt.
+The reducer and functions are pure, with no side effects; do not duplicate logic in components.
+Do not do arithmetic calculation in the frontend, except parsing, formatting and state machine transitions.
+Tests live next to the code (calculatorReducer.test.ts), not in a separate folder.
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-npm run lint, npm run build e npm run test:coverage verdes;
-cobertura do reducer >= 85%;
-todos os fluxos principais e estados de loading/error cobertos;
-a definicao de porcentagem e a regra "decisoes de negocio no backend" (incl. sqrt negativo) estao
-explicadas no codigo ou README;
-o agente pediu minha aprovacao via ask_user.
+npm run lint, npm run build and npm run test:coverage green;
+reducer coverage >= 85%;
+all main flows and loading/error states covered;
+the definition of percentage and the rule "business decisions in the backend" (incl. negative sqrt) are
+explained in the code or README;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** o reducer e puro? Nao existe calculo ou regra de dominio duplicando a API?
-A maquina ignora entradas durante loading e suporta operacao encadeada?
+**Evaluator checklist:** is the reducer pure? Is there no calculation or domain rule duplicating the API?
+Does the machine ignore input during loading and support chained operations?
 
 ---
 
-## Prompt 3.2 - Hook useCalculator integrado ao API client
+## Prompt 3.2 - useCalculator hook integrated with the API client
 
 ```
 /frontend-developer
 
 Context:
-Passo 4.3 do frontend. O reducer puro (Prompt 3.1) e o API client tipado (Prompt 2) estao aprovados.
-Crie o hook useCalculator em src/hooks/useCalculator.ts, sem importar componentes ou CSS.
+Frontend step 4.3. The pure reducer (Prompt 3.1) and the typed API client (Prompt 2) are approved.
+Create the useCalculator hook in src/hooks/useCalculator.ts, without importing components or CSS.
 
 Task:
-1. Use useReducer com o reducer do Prompt 3.1.
-2. Receba o API client por injecao (parametro com default para o cliente real); nao use fetch direto.
-3. Quando o estado indicar envio, despache calculate-request, chame o cliente e despache
-   calculate-success ou calculate-error.
-4. Exponha estado e acoes (digit, decimal, toggleSign, backspace, clear, selectOperation, evaluate,
-   unaryOperation) para os componentes.
-5. Cancele a requisicao pendente no unmount (AbortController) e nao atualize estado apos unmount.
-6. Garanta que loading nunca fique preso em timeout, abort ou erro de rede.
+1. Use useReducer with the reducer from Prompt 3.1.
+2. Receive the API client by injection (parameter with a default for the real client); do not use fetch directly.
+3. When the state indicates a send, dispatch calculate-request, call the client and dispatch
+   calculate-success or calculate-error.
+4. Expose state and actions (digit, decimal, toggleSign, backspace, clear, selectOperation, evaluate,
+   unaryOperation) to the components.
+5. Cancel the pending request on unmount (AbortController) and do not update state after unmount.
+6. Ensure loading never gets stuck on timeout, abort or network error.
 
-Teste (renderHook + API client mockado):
-- 7 × 6 = -> 42 apos mocked calculate, com o request correto.
-- 1 ÷ 0 -> mensagem de erro retornada pelo backend.
-- sqrt(-1) e enviado ao backend e o erro dele e exibido.
-- 50 % 200 envia {operation:"percentage",a:50,b:200}.
-- duplo clique em = durante loading gera apenas uma chamada.
-- sucesso substitui result e expression.
-- erro de rede/timeout sai de loading e permite nova entrada.
-- unmount durante a requisicao nao gera atualizacao de estado.
+Tests (renderHook + mocked API client):
+- 7 × 6 = -> 42 after the mocked calculate, with the correct request.
+- 1 ÷ 0 -> error message returned by the backend.
+- sqrt(-1) is sent to the backend and its error is displayed.
+- 50 % 200 sends {operation:"percentage",a:50,b:200}.
+- double click on = during loading produces only one call.
+- success replaces result and expression.
+- network error/timeout leaves loading and allows new input.
+- unmount during the request produces no state update.
 
 Behavior to preserve:
-Nenhum calculo aritmetico nem regra de dominio no frontend; o backend e a fonte do resultado e dos erros.
-Nao altere o reducer alem do necessario para integracao.
-Testes ficam ao lado do codigo (useCalculator.test.ts).
-Atualize PROMPTS.md com este prompt.
+No arithmetic calculation or domain rule in the frontend; the backend is the source of the result and errors.
+Do not change the reducer beyond what is necessary for integration.
+Tests live next to the code (useCalculator.test.ts).
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-npm run lint, npm run build e npm run test:coverage verdes;
-cobertura do hook >= 85%;
-fluxos de sucesso, erro do backend, erro de rede, timeout, duplo submit e unmount cobertos;
-o agente pediu minha aprovacao via ask_user.
+npm run lint, npm run build and npm run test:coverage green;
+hook coverage >= 85%;
+success, backend error, network error, timeout, double submit and unmount flows covered;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** 7 × 6 e 1 ÷ 0 passam? Loading nunca fica preso? Duplo submit gera uma unica chamada?
+**Evaluator checklist:** do 7 × 6 and 1 ÷ 0 pass? Does loading never get stuck? Does a double submit produce a single call?
 
 ---
 
-## Prompt 4 - Componentes visuais acessiveis
+## Prompt 4 - Accessible visual components
 
 ```
 /frontend-developer
 
 Context:
-Passo 5 do frontend. A API e o estado ja existem. Construa uma interface responsiva e acessivel sem
-mudar o estado da maquina; componentes devem receber props/testar interacoes.
+Frontend step 5. The API and state already exist. Build a responsive and accessible interface without
+changing the state machine; components must receive props/be able to test interactions.
 
 Task:
-Crie componentes em src/components/:
-- Calculator: container composto
+Create components in src/components/:
+- Calculator: composite container
 - Display: expression line + main display + loading/error
-- Keypad: grade responsiva
+- Keypad: responsive grid
 - Button: variants digit/operator/action/equals
-- ThemeToggle: alternancia light/dark
-- opcionalmente StatusMessage
+- ThemeToggle: light/dark switch
+- optionally StatusMessage
 
-Comportamento visual:
-- Layout mobile-first, body em forma de dispositivo/calculadora com cantos arredondados e sombra suave.
-- Cores distintas para digitos, operadores, acoes e equals.
-- Light/dark theme toggle persistido em localStorage.
-- Hover, pressed e focus-visible claros.
-- Transicao sutil em resultados e erro.
-- Expression line, por exemplo "12 × 3 =", acima do valor principal.
+Visual behavior:
+- Mobile-first layout, body shaped like a device/calculator with rounded corners and a soft shadow.
+- Distinct colors for digits, operators, actions and equals.
+- Light/dark theme toggle persisted in localStorage.
+- Clear hover, pressed and focus-visible states.
+- Subtle transition on results and error.
+- Expression line, for example "12 × 3 =", above the main value.
 - Touch targets >= 44px.
-- Responsive grid em desktop e mobile.
+- Responsive grid on desktop and mobile.
 
-Acessibilidade:
-- Use elementos button reais e type="button".
-- aria-label completo em todas as acoes, por exemplo "divide", "square root", "clear", "equals".
-- aria-live="polite" para resultado e erro.
-- aria-busy no estado loading.
-- foco visivel em contraste.
-- suporte de teclado: digits, ., +, -, *, /, Enter/Equals, Backspace, Escape.
-- nao dependa apenas de cor para indicar erros/estados.
-- sem rota, menu ou navegao desnecessarios.
-- use semantica HTML valida.
+Accessibility:
+- Use real button elements and type="button".
+- Full aria-label on all actions, for example "divide", "square root", "clear", "equals".
+- aria-live="polite" for result and error.
+- aria-busy in the loading state.
+- visible focus with contrast.
+- keyboard support: digits, ., +, -, *, /, Enter/Equals, Backspace, Escape.
+- do not rely on color alone to indicate errors/states.
+- no routes, menus or unnecessary navigation.
+- use valid HTML semantics.
 
-Testes:
-- renderiza todos os botoes esperados.
-- 7 × 6 = mostra 42 com API mocked.
-- 1 ÷ 0 mostra o erro retornado.
-- clear, backspace e toggle sign.
-- keyboard Enter, Backspace e Escape.
-- theme toggle altera o tema.
-- botoes possuem labels e touch targets nao podem ser testados visualmente, mas o CSS deve cumprir.
+Tests:
+- renders all expected buttons.
+- 7 × 6 = shows 42 with mocked API.
+- 1 ÷ 0 shows the returned error.
+- clear, backspace and toggle sign.
+- keyboard Enter, Backspace and Escape.
+- theme toggle changes the theme.
+- button labels can be tested, but touch targets cannot be tested visually, so the CSS must comply.
 
 Behavior to preserve:
-Nao coloque regras da maquina dentro dos componentes.
-Preserve a separacao API/hook/componentes.
-Nao introduza UI framework pesado ou assets externos.
-Estilo: CSS Modules (*.module.css, um por componente) com variaveis CSS (custom properties) para o tema
-light/dark em um arquivo global de tokens; sem Tailwind, styled-components ou libs de componentes.
-Testes ficam ao lado dos componentes (*.test.tsx).
-Atualize PROMPTS.md com este prompt.
+Do not put state machine rules inside the components.
+Preserve the API/hook/components separation.
+Do not introduce a heavy UI framework or external assets.
+Styling: CSS Modules (*.module.css, one per component) with CSS variables (custom properties) for the
+light/dark theme in a global tokens file; no Tailwind, styled-components or component libraries.
+Tests live next to the components (*.test.tsx).
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-npm run lint, npm run build e npm run test:coverage verdes;
-componentes principais cobertos por testes;
-layout validado conceptualmente em CSS mobile-first;
-nenhum erro obvio de semantica/acessibilidade;
-o agente pediu minha aprovacao via ask_user.
+npm run lint, npm run build and npm run test:coverage green;
+main components covered by tests;
+layout conceptually validated in mobile-first CSS;
+no obvious semantics/accessibility errors;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** 7 × 6 = e 1 ÷ 0 aparecem corretamente? Keyboard, live region e labels existem?
-O layout usa toques >= 44px e funciona em larguras mobile/desktop?
+**Evaluator checklist:** do 7 × 6 = and 1 ÷ 0 appear correctly? Do keyboard support, live region and labels exist?
+Does the layout use touch targets >= 44px and work at mobile/desktop widths?
 
 ---
 
-## Prompt 5 - Integracao end-to-end local
+## Prompt 5 - Local end-to-end integration
 
 ```
 /frontend-developer
 
 Context:
-Passos 6 do instructions.md. API client, maquina de estado e UI estao aprovados. Agora verifique o sistema
-integrado em Windows/PowerShell com backend e frontend rodando simultaneamente.
+Step 6 of instructions.md. API client, state machine and UI are approved. Now verify the integrated system
+on Windows/PowerShell with backend and frontend running simultaneously.
 
 Task:
-1. Garanta que o backend possa ser iniciado em calculator-backend na porta 8080.
-2. Garanta que o frontend use o proxy /api ou VITE_API_URL de forma configuravel.
-3. Ajuste CORS apenas se necessario; prefira o proxy em desenvolvimento.
-4. Execute manualmente no navegador desktop/mobile:
-   add, subtract, multiply, divide, power, sqrt, percentage, division por zero e entrada invalida.
-5. Confirme que cada UI action gera request, response e request_id coerentes no backend.
-6. Teste cancelamento ou request duplicated ao clicar duas vezes.
-7. Capture evidencias suficientes: URL, status, corpo request/response e observacao de UI.
+1. Ensure the backend can be started in calculator-backend on port 8080.
+2. Ensure the frontend uses the /api proxy or VITE_API_URL in a configurable way.
+3. Adjust CORS only if necessary; prefer the proxy in development.
+4. Manually run in the desktop/mobile browser:
+   add, subtract, multiply, divide, power, sqrt, percentage, division by zero and invalid input.
+5. Confirm that each UI action generates a consistent request, response and request_id in the backend.
+6. Test cancellation or a duplicated request when clicking twice.
+7. Capture sufficient evidence: URL, status, request/response body and UI observation.
 
 Behavior to preserve:
-Nao altere o contrato HTTP do backend.
-Nao use dados falsos na interface. Falha de rede deve ficar visivel e recuperavel.
-Corrija apenas o necessario para integracao.
-Atualize PROMPTS.md com este prompt.
+Do not change the backend HTTP contract.
+Do not use fake data in the interface. Network failure must be visible and recoverable.
+Fix only what is necessary for integration.
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-Backend e frontend iniciam e conversam pela API;
-todos os casos principais retornam o resultado ou erro esperado;
-proxy/VITE_API_URL funcionando;
-browser devtools e logs do backend confirmados;
-nenhuma falha de CORS no uso esperado;
-o agente pediu minha aprovacao via ask_user.
+Backend and frontend start and talk through the API;
+all main cases return the expected result or error;
+proxy/VITE_API_URL working;
+browser devtools and backend logs confirmed;
+no CORS failure in the expected usage;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** o fluxo do navegador coincide com o contrato real? Uma divisaao por zero mostra o erro da API?
-Os logs mostram request_id por acao?
+**Evaluator checklist:** does the browser flow match the real contract? Does a division by zero show the API error?
+Do the logs show a request_id per action?
 
 ---
 
-## Prompt 6 - Docker do frontend (opcional)
+## Prompt 6 - Frontend documentation and README
 
 ```
 /frontend-developer
 
 Context:
-Passo 7 do instructions.md e opcional no desafio. O frontend pode ser servido por nginx em producao,
-com proxy /api para o backend no docker-compose.
+Step 8 of instructions.md. Backend and frontend are already implemented. Write the frontend section
+in README.md without deleting the existing backend section.
 
 Task:
-1. Crie calculator-frontend/Dockerfile multi-stage:
-   build Node -> nginx:alpine ou imagem oficial adequada.
-2. Configure build-time VITE_API_URL=/api.
-3. Crie nginx.conf com arquivos estaticos SPA e proxy /api/ para backend:8080.
-4. Crie .dockerignore em calculator-frontend.
-5. Adicione ao README apenas apos validacao.
-6. Se Docker estiver disponivel, construa e execute junto com o backend.
-   Mostre healthz e POST add pelo endereco do frontend.
-7. Se Docker nao estiver disponivel ou o daemon estiver parado, diga claramente e nao declare validado.
-8. Atualize PROMPTS.md com este prompt.
-
-Behavior to preserve:
-Nao altere o backend para acomodar nginx salvo ajuste estritamente necessario.
-Nao coloque secrets na imagem.
-SPA fallback deve servir index.html apenas para rotas de aplicacao.
-No proxy, preserve o prefixo /api se o backend espera /api/v1/calculate.
-
-Definition of done:
-Dockerfile, nginx.conf e .dockerignore existem;
-se executado, `docker build` e a requisicao pelo frontend passam;
-logs do nginx/backend sao saudaveis;
-o agente pediu minha aprovacao via ask_user.
-```
-
-**Checklist do avaliador:** Docker foi realmente executado? /api chega ao backend?
-A pagina SPA funciona em refresh em uma rota do frontend?
-
----
-
-## Prompt 7 - Documentacao e README do frontend
-
-```
-/frontend-developer
-
-Context:
-Passo 8 do instructions.md. Backend e frontend ja estao implementados. Escreva a secao do frontend
-no README.md sem apagar a secao existente do backend.
-
-Task:
-Documente:
-1. Requisitos Node/npm e versoes utilizadas.
+Document:
+1. Node/npm requirements and versions used.
 2. npm install, npm run dev, npm run build, npm run preview.
-3. npm test -- --run, npm run test:coverage e npm run lint.
-4. Configuracao VITE_API_URL e proxy Vite.
-5. Contrato usado: request e sucesso/erro de exemplo.
-6. Operacoes suportadas e a definicao de porcentagem.
-7. Estrutura src/api, src/hooks, src/types e src/components, com testes (*.test.ts/tsx) ao lado dos arquivos testados,
-   e CSS Modules por componente.
-8. Decisoes de design:
-   - backend como fonte dos resultados
-   - reducer/hook para estado
-   - fetch nativo tipado
-   - props e componentes testaveis
-   - CSS responsivo/mobile-first
-   - acessibilidade e keyboard support
-9. Como executar backend + frontend juntos no PowerShell.
-10. Como executar via Docker, se validado.
+3. npm test -- --run, npm run test:coverage and npm run lint.
+4. VITE_API_URL configuration and the Vite proxy.
+5. Contract used: example request and success/error.
+6. Supported operations and the definition of percentage.
+7. Structure src/api, src/hooks, src/types and src/components, with tests (*.test.ts/tsx) next to the tested files,
+   and CSS Modules per component.
+8. Design decisions:
+   - backend as the source of results
+   - reducer/hook for state
+   - typed native fetch
+   - testable props and components
+   - responsive/mobile-first CSS
+   - accessibility and keyboard support
+9. How to run backend + frontend together in PowerShell.
 
 Behavior to preserve:
-Nao invente comportamento nao verificado.
-Nao remova exemplos/referencias do backend ja documentados.
-Nao altere codigo nesta etapa.
-Atualize PROMPTS.md com este prompt.
+Do not invent unverified behavior.
+Do not remove backend examples/references already documented.
+Do not change code in this step.
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-README contem todas as secaoes do frontend;
-comandos executados funcionam conforme descritos;
-decisoes de porcentagem, sqrt e float64 foram explicadas sem contradizer o backend;
-o agente pediu minha aprovacao via ask_user.
+README contains all the frontend sections;
+commands executed work as described;
+decisions on percentage, sqrt and float64 were explained without contradicting the backend;
+the agent asked for my approval via ask_user.
 ```
 
-**Checklist do avaliador:** um leitor consegue instalar e iniciar frontend/backend?
-Os comandos README foram executados? As chamadas de API e a definicao de porcentagem estao corretas?
+**Evaluator checklist:** can a reader install and start frontend/backend?
+Were the README commands executed? Are the API calls and the definition of percentage correct?
 
 ---
 
-## Prompt 8 - Revisao final de hardening do frontend
+## Prompt 7 - Final frontend hardening review
 
 ```
 /frontend-developer
 
 Context:
-Frontend funcional, integrado e documentado. Execute uma revisao adversarial contra UX, acessibilidade,
-performance, testes e tipos antes da entrega final.
+Frontend functional, integrated and documented. Run an adversarial review covering UX, accessibility,
+performance, tests and types before the final delivery.
 
 Task:
-1. Revise src/ por responsividade, semantica, teclado, estados loading/error/success e races.
-2. Evite double submit, setState apos unmount, stale closures e effects sem cleanup.
-3. Confirme que nao ha calculo duplicado no frontend.
-4. Confirme que o timeout/cancelamento nao deixa estado loading preso.
-5. Configure em vite.config.ts (test.coverage.thresholds) um gate de cobertura minimo de 85% para
-   lines, functions, branches e statements, de modo que npm run test:coverage FALHE (exit code != 0)
-   abaixo disso. Prove o gate: mostre uma execucao verde e explique como ele falha. Mantenha um
-   script (ex.: check) que encadeie lint, build e test:coverage.
-   Execute npm run lint, npm run build, npm test -- --run e npm run test:coverage.
-6. Gere ou reporte cobertura por arquivo; corrija lacunas relevantes sem testes artificiais.
-7. Rode auditoria manual de acessibilidade com teclado e contraste; use Lighthouse/axe somente se disponivel.
-8. Verifique o bundle gerado: sem dependencias pesadas inesperadas e sem assets nao utilizados obvios.
-9. Faça uma prova visual em aproximadamente 1440 px e 390 px.
-10. Entregue lista de achados (severidade, arquivo, correcao aplicada) e o gate final.
+1. Review src/ for responsiveness, semantics, keyboard, loading/error/success states and races.
+2. Avoid double submit, setState after unmount, stale closures and effects without cleanup.
+3. Confirm there is no duplicated calculation in the frontend.
+4. Confirm that timeout/cancellation does not leave the loading state stuck.
+5. Configure in vite.config.ts (test.coverage.thresholds) a minimum coverage gate of 85% for
+   lines, functions, branches and statements, so that npm run test:coverage FAILS (exit code != 0)
+   below that. Prove the gate: show a green run and explain how it fails. Keep a
+   script (e.g. check) that chains lint, build and test:coverage.
+   Run npm run lint, npm run build, npm test -- --run and npm run test:coverage.
+6. Generate or report per-file coverage; fix relevant gaps without artificial tests.
+7. Run a manual accessibility audit with keyboard and contrast; use Lighthouse/axe only if available.
+8. Check the generated bundle: no unexpected heavy dependencies and no obvious unused assets.
+9. Do a visual proof at approximately 1440 px and 390 px.
+10. Deliver a list of findings (severity, file, fix applied) and the final gate.
 
 Behavior to preserve:
-Nao adicione features fora do escopo.
-Nao afrouxe testes nem lint. Todo threshold de coverage criado aqui nao pode ser reduzido depois.
-Nao altere o contrato da API.
-Atualize PROMPTS.md com este prompt.
+Do not add out-of-scope features.
+Do not loosen tests or lint. Any coverage threshold created here must not be reduced later.
+Do not change the API contract.
+Update PROMPTS.md with this prompt.
 
 Definition of done:
-Todos os gates verdes e reproduziveis;
-cobertura global >= 85% imposta por threshold no vite.config.ts (test:coverage falha abaixo disso);
-flow desktop/mobile e teclado verificados;
-nenhum erro obvio de a11y/UX;
-o agente pediu minha aprovacao final via ask_user.
+All gates green and reproducible;
+global coverage >= 85% enforced by a threshold in vite.config.ts (test:coverage fails below it);
+desktop/mobile and keyboard flow verified;
+no obvious a11y/UX errors;
+the agent asked for my final approval via ask_user.
 ```
 
-**Checklist do avaliador:** os gates passam no seu terminal? O fluxo principal funciona por clique e teclado?
-A cobertura nao foi inflada com testes triviais?
+**Evaluator checklist:** do the gates pass in your terminal? Does the main flow work by click and keyboard?
+Was coverage not inflated with trivial tests?
 
 ---
 
-## Ordem resumida
+## Summary order
 
-| Prompt | Entrega | Passo de instructions.md |
-|--------|---------|--------------------------|
-| 0 | Contexto, arvore e registro inicial | 4 inicio |
-| 1 | Vitest, Testing Library, jsdom e cobertura | 4.1 |
-| 2 | API client tipado e proxy | 4.2–4.5 |
-| 3.1 | Reducer puro da calculadora | 4.2 |
-| 3.2 | Hook useCalculator + API client | 4.3 |
-| 4 | Interface responsiva e acessivel | 5 |
-| 5 | Integracao backend/frontend | 6 |
-| 6 | Docker do frontend | 7 (opcional) |
-| 7 | README do frontend | 8 |
-| 8 | Revisao final/hardening | 9 |
+| Prompt | Deliverable | instructions.md step |
+|--------|-------------|----------------------|
+| 0 | Context, tree and initial record | 4 start |
+| 1 | Vitest, Testing Library, jsdom and coverage | 4.1 |
+| 2 | Typed API client and proxy | 4.2–4.5 |
+| 3.1 | Pure calculator reducer | 4.2 |
+| 3.2 | useCalculator hook + API client | 4.3 |
+| 4 | Responsive and accessible interface | 5 |
+| 5 | Backend/frontend integration | 6 |
+| 6 | Frontend README | 8 |
+| 7 | Final review/hardening | 9 |
 
-## Metas de cobertura e qualidade
+## Coverage and quality goals
 
-- Frontend: cobertura global >= 85% no gate final, imposto por threshold (falha abaixo disso).
-- Decisoes de negocio (divisao por zero, sqrt negativo etc.) ficam sempre no backend.
-- API client: 200, 400, network error, payload invalido e timeout/cancelamento.
-- Hook/reducer: >= 85%, fluxos 7 × 6, 1 ÷ 0, clear/backspace, sign, decimal, chained operations,
-  unary operations e loading.
-- Build, lint e testes devem passar no Windows/PowerShell.
-- Sem dependencia de execucao em Docker para os gates locais.
+- Frontend: global coverage >= 85% at the final gate, enforced by a threshold (fails below it).
+- Business decisions (division by zero, negative sqrt, etc.) always stay in the backend.
+- API client: 200, 400, network error, invalid payload and timeout/cancellation.
+- Hook/reducer: >= 85%, flows 7 × 6, 1 ÷ 0, clear/backspace, sign, decimal, chained operations,
+  unary operations and loading.
+- Build, lint and tests must pass on Windows/PowerShell.
 
-## Criterios de aceite do frontend
+## Frontend acceptance criteria
 
-- [ ] React + TypeScript em `calculator-frontend/`
-- [ ] Todas as operacoes exigidas chamam `POST /api/v1/calculate`
-- [ ] Porcentagem usa `a% de b` conforme backend
-- [ ] Raiz quadrada unary usa apenas `a`
-- [ ] Display mostra loading, sucesso e erro
-- [ ] Tema claro/escuro e layout responsivo
-- [ ] Digitos, operadores, clear, backspace, sign, equals e teclado
-- [ ] Testes Vitest/Testing Library e cobertura
-- [ ] Lint/build/test verdes
-- [ ] API integrada com proxy ou `VITE_API_URL`
-- [ ] README atualizado sem remover a documentacao do backend
-- [ ] `PROMPTS.md` registra os prompts usados
-- [ ] Frontend Docker somente se Docker e daemon estiverem validados
+- [ ] React + TypeScript in `calculator-frontend/`
+- [ ] All required operations call `POST /api/v1/calculate`
+- [ ] Percentage uses `a% of b` as in the backend
+- [ ] Unary square root uses only `a`
+- [ ] Display shows loading, success and error
+- [ ] Light/dark theme and responsive layout
+- [ ] Digits, operators, clear, backspace, sign, equals and keyboard
+- [ ] Vitest/Testing Library tests and coverage
+- [ ] Lint/build/test green
+- [ ] API integrated with proxy or `VITE_API_URL`
+- [ ] README updated without removing the backend documentation
+- [ ] `PROMPTS.md` records the prompts used
